@@ -119,3 +119,7 @@ docker-compose up -d
 ## 📄 License
 
 MIT License
+
+# EduPlatform
+
+An online learning app with AI support
