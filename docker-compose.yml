@@ -1,0 +1,76 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: eduplatform-db
+    environment:
+      POSTGRES_USER: eduplatform
+      POSTGRES_PASSWORD: eduplatform123
+      POSTGRES_DB: eduplatform
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - eduplatform-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: eduplatform-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - eduplatform-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: eduplatform-backend
+    environment:
+      - DATABASE_URL=postgresql://eduplatform:eduplatform123@postgres:5432/eduplatform
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=your-secret-key-change-this
+      - NODE_ENV=development
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - eduplatform-network
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: eduplatform-frontend
+    environment:
+      - VITE_API_URL=http://localhost:3000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - eduplatform-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  eduplatform-network:
+    driver: bridge

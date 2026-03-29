@@ -1,0 +1,119 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+    STUDENT
+    TEACHER
+    ADMIN
+}
+
+enum CourseLevel {
+    BEGINNER
+    INTERMEDIATE
+    ADVANCED
+}
+
+enum EnrollmentStatus {
+    ACTIVE
+    COMPLETED
+    DROPPED
+}
+
+model User {
+    id        String       @id @default(uuid())
+    name      String
+    email     String    @unique
+    password  String
+    role      UserRole @default(STUDENT)
+    avatar    String?
+    bio       String?
+
+    createAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    teachingCourses Course[] @relation("TeacherCourses")
+    enrollments Enrollment[]
+    progress Progress[]
+    @@map("users")
+}
+
+model Course {
+    id String @id @default(uuid())
+    title String
+    description String
+    thumbnail String?
+    level CourseLevel @default(BEGINNER)
+    price Float @default(0.0)
+    isPublished Boolean @default(false)
+
+    teacherId String
+    teacher User @relation("TeacherCourses", fields: [teacherId], references: [id])
+
+    createAt DateTime @default(now())
+    updateAt DateTime @updatedAt
+
+    videos Video[]
+    enrollments Enrollment[]
+
+    @@map("courses")
+}
+
+model Video {
+    id String @id @default(uuid())
+    title String
+    description String?
+    url String
+    duration Int
+    order Int
+    isFree Boolean @default(false)
+
+    courseId String
+    course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+    createAt DateTime @default(now())
+    updateAt DateTime @updatedAt
+
+    progress Progress[]
+    @@map("videos")
+}
+
+model Enrollment {
+    id String @id @default(uuid())
+    status EnrollmentStatus @default(ACTIVE)
+    progress Float @default(0)
+
+    studentId String
+    Student User @relation(fields: [studentId], references: [id])
+
+    courseId String
+    course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+    enrolledAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    @@unique([studentId, courseId])
+    @@map("enrollments")
+}
+
+model Progress {
+    id String @id @default(uuid())
+    completed Boolean @default(false)
+    watchedTime Int @default(0)
+
+    studentId String
+    student User @relation(fields: [studentId], references: [id])
+
+    videoId String
+    video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+    lastWatchedAt DateTime @default(now())
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@unique([studentId, videoId])
+    @@map("progress")
+}
