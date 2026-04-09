@@ -1,119 +1,138 @@
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-enum UserRole {
-    STUDENT
-    TEACHER
-    ADMIN
-}
-
-enum CourseLevel {
-    BEGINNER
-    INTERMEDIATE
-    ADVANCED
-}
-
-enum EnrollmentStatus {
-    ACTIVE
-    COMPLETED
-    DROPPED
-}
-
 model User {
-    id        String       @id @default(uuid())
-    name      String
-    email     String    @unique
-    password  String
-    role      UserRole @default(STUDENT)
-    avatar    String?
-    bio       String?
+  id              String       @id @default(uuid())
+  name            String
+  email           String       @unique
+  password        String
+  role            UserRole     @default(STUDENT)
+  avatar          String?
+  bio             String?
+  updatedAt       DateTime     @updatedAt
+  createdAt       DateTime     @default(now())
+  teachingCourses Course[]     @relation("TeacherCourses")
+  enrollments     Enrollment[]
+  progress        Progress[]
 
-    createAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  @@map("users")
+}
 
-    teachingCourses Course[] @relation("TeacherCourses")
-    enrollments Enrollment[]
-    progress Progress[]
-    @@map("users")
+model Category {
+  id      String   @id @default(uuid())
+  name    String   @unique
+  courses Course[]
+
+  @@map("categories")
 }
 
 model Course {
-    id String @id @default(uuid())
-    title String
-    description String
-    thumbnail String?
-    level CourseLevel @default(BEGINNER)
-    price Float @default(0.0)
-    isPublished Boolean @default(false)
+  id          String       @id @default(uuid())
+  title       String
+  description String
+  thumbnail   String?
+  level       CourseLevel  @default(BEGINNER)
+  price       Float        @default(0.0)
+  isPublished Boolean      @default(false)
+  teacherId   String
+  categoryId  String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  category    Category?    @relation(fields: [categoryId], references: [id])
+  teacher     User         @relation("TeacherCourses", fields: [teacherId], references: [id])
+  enrollments Enrollment[]
+  sections    Section[]
 
-    teacherId String
-    teacher User @relation("TeacherCourses", fields: [teacherId], references: [id])
-
-    createAt DateTime @default(now())
-    updateAt DateTime @updatedAt
-
-    videos Video[]
-    enrollments Enrollment[]
-
-    @@map("courses")
+  @@map("courses")
 }
 
-model Video {
-    id String @id @default(uuid())
-    title String
-    description String?
-    url String
-    duration Int
-    order Int
-    isFree Boolean @default(false)
+model Section {
+  id        String   @id @default(uuid())
+  title     String
+  order     Int
+  courseId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lessons   Lesson[]
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
-    courseId String
-    course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  @@map("sections")
+}
 
-    createAt DateTime @default(now())
-    updateAt DateTime @updatedAt
+model Lesson {
+  id          String     @id @default(uuid())
+  title       String
+  description String?
+  videoUrl    String?
+  content     String?
+  duration    Int?       @default(0)
+  position    Int
+  isFree      Boolean    @default(false)
+  type        LessonType @default(VIDEO)
+  sectionId   String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  section     Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  progress    Progress[]
 
-    progress Progress[]
-    @@map("videos")
+  @@map("lessons")
 }
 
 model Enrollment {
-    id String @id @default(uuid())
-    status EnrollmentStatus @default(ACTIVE)
-    progress Float @default(0)
+  id         String           @id @default(uuid())
+  status     EnrollmentStatus @default(ACTIVE)
+  progress   Float            @default(0)
+  studentId  String
+  courseId   String
+  enrolledAt DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  course     Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student    User             @relation(fields: [studentId], references: [id])
 
-    studentId String
-    Student User @relation(fields: [studentId], references: [id])
-
-    courseId String
-    course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
-
-    enrolledAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-    @@unique([studentId, courseId])
-    @@map("enrollments")
+  @@unique([studentId, courseId])
+  @@map("enrollments")
 }
 
 model Progress {
-    id String @id @default(uuid())
-    completed Boolean @default(false)
-    watchedTime Int @default(0)
+  id            String   @id @default(uuid())
+  studentId     String
+  lastWatchedAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  isCompleted   Boolean  @default(false)
+  lessonId      String
+  lesson        Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student       User     @relation(fields: [studentId], references: [id])
 
-    studentId String
-    student User @relation(fields: [studentId], references: [id])
+  @@unique([studentId, lessonId])
+  @@map("progress")
+}
 
-    videoId String
-    video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+enum UserRole {
+  STUDENT
+  TEACHER
+  ADMIN
+}
 
-    lastWatchedAt DateTime @default(now())
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
 
-    @@unique([studentId, videoId])
-    @@map("progress")
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+enum LessonType {
+  VIDEO
+  TEXT
+  QUIZ
 }

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Dependencies
 node_modules/
 */node_modules/
@@ -17,17 +16,14 @@ build/
 
 # Logs
 logs/
-=======
 # Logs
 logs
->>>>>>> 8634b86b361a8d9d381ccea8dbae4b52ace73c91
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
 
-<<<<<<< HEAD
 # OS files
 .DS_Store
 Thumbs.db
@@ -55,7 +51,6 @@ temp/
 
 # Docker
 .docker/
-=======
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
@@ -187,4 +182,4 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
->>>>>>> 8634b86b361a8d9d381ccea8dbae4b52ace73c91
+

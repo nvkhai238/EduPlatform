@@ -1,62 +1,46 @@
 /** @import must precede all other statements */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap");
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap");
 
 @layer base {
-  /**
-   * Tailwind CSS theme
-   * tailwind.config.ts expects the following color variables to be expressed as HSL values.
-   * A different format will require also updating the theme in tailwind.config.ts.
-  */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 211 60% 99%;
+    --foreground: 220 47% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 220 47% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 220 47% 14%;
 
-    --primary: 222.2 47.4% 11.2%;
+    --primary: 218 83% 50%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 213 44% 96%;
+    --secondary-foreground: 220 40% 20%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 198 88% 95%;
+    --accent-foreground: 220 47% 14%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 213 32% 89%;
+    --input: 213 32% 89%;
+    --ring: 218 83% 50%;
 
-    --radius: 0.5rem;
+    --radius: 0.875rem;
 
-    --sidebar-background: 0 0% 98%;
-
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 47% 14%;
+    --sidebar-primary: 218 83% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 198 88% 95%;
+    --sidebar-accent-foreground: 220 47% 14%;
+    --sidebar-border: 213 32% 89%;
+    --sidebar-ring: 218 83% 50%;
   }
 
   .dark {
@@ -96,15 +80,40 @@
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
 
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    margin: 0;
+    min-width: 320px;
+    background: radial-gradient(circle at 15% -10%, rgba(14, 165, 233, 0.2), transparent 45%), radial-gradient(circle at 90% 0%, rgba(37, 99, 235, 0.12), transparent 35%), linear-gradient(180deg, #f8fbff 0%, #f7f9fd 100%);
+    color: hsl(var(--foreground));
+    font-family: "Manrope", system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Sora", "Manrope", system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  a {
+    @apply transition-colors;
   }
 
   :where(p, span, li, h1, h2, h3, h4, h5, h6, a, button, label, td, th) {
@@ -119,420 +128,33 @@
   }
 }
 
-/* ===================== LOGIN PAGE ===================== */
+@layer components {
+  .app-shell {
+    @apply relative isolate min-h-screen;
+  }
 
-.login-page {
-  min-height: 100vh;
-  width: 100%;
-  background: radial-gradient(103.88% 58.43% at 56.74% 50%, #0085ff 0%, #025db3 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-}
-
-/* Outer decorative images */
-.deco {
-  position: absolute;
-  pointer-events: none;
-  user-select: none;
-}
-
-.deco-top-center {
-  width: clamp(80px, 10vw, 145px);
-  height: auto;
-  top: 5%;
-  left: 50%;
-  transform: translateX(-50%) rotate(-114.313deg);
-  opacity: 0.5;
-}
-
-.deco-bottom-left {
-  width: clamp(200px, 35vw, 475px);
-  height: auto;
-  bottom: -5%;
-  left: -2%;
-  opacity: 0.5;
-  mix-blend-mode: luminosity;
-}
-
-.deco-bottom-right {
-  width: clamp(200px, 35vw, 514px);
-  height: auto;
-  bottom: -2%;
-  right: -2%;
-  opacity: 0.5;
-  mix-blend-mode: luminosity;
-}
-
-/* Inner rounded container */
-.login-inner {
-  width: min(1366px, 100%);
-  min-height: min(768px, 100vh);
-  border-radius: 24px;
-  background: radial-gradient(103.88% 58.43% at 56.74% 50%, #c7e1fa 0%, #0b89ff 100%);
-  box-shadow:
-    22px 35px 91px 0 rgba(0, 0, 0, 0.1),
-    89px 139px 165px 0 rgba(0, 0, 0, 0.09),
-    200px 312px 223px 0 rgba(0, 0, 0, 0.05);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  padding: 40px 20px;
-}
-
-/* Inner decorative images */
-.deco-inner {
-  position: absolute;
-  pointer-events: none;
-  user-select: none;
-}
-
-.deco-inner-top {
-  width: clamp(60px, 11vw, 145px);
-  height: auto;
-  top: -5%;
-  left: 26%;
-  transform: rotate(-114.313deg);
-  opacity: 0.5;
-}
-
-.deco-inner-right {
-  width: clamp(150px, 35vw, 475px);
-  height: auto;
-  top: 10%;
-  right: -2%;
-  mix-blend-mode: luminosity;
-}
-
-.deco-inner-left-bottom {
-  width: clamp(150px, 35vw, 475px);
-  height: auto;
-  bottom: -5%;
-  left: -14%;
-  opacity: 0.5;
-  mix-blend-mode: luminosity;
-}
-
-.deco-inner-right-bottom {
-  width: clamp(150px, 38vw, 514px);
-  height: auto;
-  bottom: -5%;
-  right: 10%;
-  opacity: 0.5;
-  mix-blend-mode: luminosity;
-}
-
-.deco-inner-left-mid {
-  width: clamp(80px, 13vw, 174px);
-  height: auto;
-  top: 28%;
-  left: 21%;
-  mix-blend-mode: luminosity;
-  filter: drop-shadow(0 2.846px 10.672px rgba(0, 0, 0, 0.5));
-}
-
-.deco-inner-left-bottom2 {
-  width: clamp(60px, 12vw, 163px);
-  height: auto;
-  bottom: 20%;
-  left: 21%;
-  mix-blend-mode: luminosity;
-}
-
-.deco-inner-left-bottom3 {
-  width: clamp(100px, 20vw, 263px);
-  height: auto;
-  bottom: 15%;
-  left: 22%;
-  mix-blend-mode: luminosity;
-}
-
-.deco-inner-right-mid {
-  width: clamp(60px, 10vw, 125px);
-  height: auto;
-  bottom: 30%;
-  right: 29%;
-  mix-blend-mode: luminosity;
-}
-
-.deco-inner-right-mid2 {
-  width: clamp(60px, 10vw, 125px);
-  height: auto;
-  bottom: 38%;
-  right: 27%;
-  mix-blend-mode: luminosity;
-  filter: drop-shadow(0 2.846px 10.672px rgba(0, 0, 0, 0.5));
-}
-
-.deco-inner-left-mid2 {
-  width: clamp(60px, 9vw, 111px);
-  height: auto;
-  top: 42%;
-  left: 20%;
-  mix-blend-mode: luminosity;
-}
-
-/* ---- Login Card ---- */
-
-.login-card {
-  position: relative;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 40px;
-  padding: 40px 80px;
-  border-radius: 28px;
-  border: 2.134px solid rgba(88, 130, 193, 0.49);
-  background: rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  width: min(410px, calc(100vw - 40px));
-}
-
-@media (max-width: 480px) {
-  .login-card {
-    padding: 32px 28px;
-    gap: 28px;
+  .app-shell::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 -z-10 opacity-70;
+    background-image: linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
   }
 }
 
-.login-logo {
-  color: #fff;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.login-form-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 24px;
-  width: 250px;
-}
-
-@media (max-width: 480px) {
-  .login-form-wrapper {
-    width: 100%;
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.login-title {
-  color: #fff;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-  margin: 0;
-}
-
-.login-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  width: 100%;
-}
-
-.field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.field-label {
-  color: #fff;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.field-input {
-  width: 100%;
-  height: 32px;
-  padding: 0 16px;
-  border-radius: 5px;
-  border: 0.711px solid #bcbec0;
-  background: #fff;
-  color: #3f3f3f;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s;
-}
-
-.field-input:focus {
-  border-color: #0085ff;
-  color: #1c1c1c;
-}
-
-.field-input::placeholder {
-  color: #9e9e9e;
-}
-
-.password-wrapper {
-  position: relative;
-  width: 100%;
-}
-
-.password-input {
-  padding-right: 32px;
-}
-
-.eye-btn {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.forgot-password {
-  color: #fff;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-  margin-top: 4px;
-  display: inline-block;
-}
-
-.forgot-password:hover {
-  text-decoration: underline;
-}
-
-.signin-btn {
-  width: 100%;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  background: #003465;
-  color: #fff;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 16px;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    opacity 0.2s;
-}
-
-.signin-btn:hover {
-  background: #002a52;
-  opacity: 0.95;
-}
-
-.or-divider {
-  color: #fff;
-  text-align: center;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  width: 100%;
-  margin: 0;
-}
-
-.social-buttons {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  width: 100%;
-}
-
-.social-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 0;
-  border-radius: 7px;
-  border: 0.711px solid #bcbec0;
-  background: #fff;
-  cursor: pointer;
-  transition:
-    opacity 0.2s,
-    box-shadow 0.2s;
-}
-
-.social-btn:hover {
-  opacity: 0.85;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-
-.register-text {
-  color: #fff;
-  text-align: center;
-  font-family:
-    Inter,
-    -apple-system,
-    Roboto,
-    Helvetica,
-    sans-serif;
-  font-size: 10px;
-  font-weight: 400;
-  width: 100%;
-  margin: 0;
-}
-
-.register-link {
-  font-weight: 700;
-  color: #fff;
-  text-decoration: none;
-}
-
-.register-link:hover {
-  text-decoration: underline;
+@layer utilities {
+  .animate-rise-in {
+    animation: rise-in 0.6s ease-out both;
+  }
 }

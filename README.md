@@ -114,7 +114,7 @@ docker-compose up -d
 
 ## 👨‍💻 Development Team
 
-- Your Name - Full Stack Developer
+- nvkhai238 Code Lỏ
 
 ## 📄 License
 
