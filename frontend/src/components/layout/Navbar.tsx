@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BookOpen, ChevronDown, LogOut, Menu, Settings, Sparkles, User, X } from "lucide-react";
+import { BookOpen, Bot, ChevronDown, LogOut, Menu, Settings, Sparkles, User, X } from "lucide-react";
 
 const AUTH_TOKEN_KEY = "access_token";
 const USER_KEY = "user";
@@ -77,6 +77,9 @@ export default function Navbar() {
           <Link to="/dashboard" className="text-sm font-medium text-slate-600 hover:text-slate-900">
             Dashboard
           </Link>
+          <Link to="/ai-assistant" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+            AI Assistant
+          </Link>
           <div className="h-6 w-px bg-slate-200" />
 
           {isAuthenticated ? (
@@ -103,6 +106,10 @@ export default function Navbar() {
                   <Link to="/courses" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
                     <Sparkles className="h-4 w-4" />
                     My Courses
+                  </Link>
+                  <Link to="/ai-assistant" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
+                    <Bot className="h-4 w-4" />
+                    AI Assistant
                   </Link>
                   <Link to="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
                     <Settings className="h-4 w-4" />
@@ -146,6 +153,9 @@ export default function Navbar() {
             <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
               Dashboard
             </Link>
+            <Link to="/ai-assistant" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
+              AI Assistant
+            </Link>
             <div className="my-2 h-px bg-slate-200" />
 
             {isAuthenticated ? (
@@ -159,6 +169,9 @@ export default function Navbar() {
                 </Link>
                 <Link to="/courses" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
                   My Courses
+                </Link>
+                <Link to="/ai-assistant" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
+                  AI Assistant
                 </Link>
                 <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-red-50" onClick={handleLogout}>
                   Sign out

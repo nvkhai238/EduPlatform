@@ -11,6 +11,7 @@ import CourseDetailPage from "./pages/CourseDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
+import AIAssistantPage from "./pages/ai/AIAssistantPage";
 import Layout from "./components/layout/Layout";
 import NotFound from "./pages/NotFound";
 import { GoogleOAuthProvider } from "@react-oauth/google";
@@ -34,6 +35,7 @@ function App() {
               <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<Layout />}>
                   <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="ai-assistant" element={<AIAssistantPage />} />
                 </Route>
               </Route>
               <Route path="*" element={<NotFound />} />
