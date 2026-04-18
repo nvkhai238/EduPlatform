@@ -10,9 +10,7 @@ export default function HomePage() {
 
         <div className="relative z-10 grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="animate-rise-in space-y-6">
-            <span className="inline-flex items-center rounded-full border border-white/35 bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
-              AI-Enhanced Learning Journey
-            </span>
+            <span className="inline-flex items-center rounded-full border border-white/35 bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide">AI-Enhanced Learning Journey</span>
             <h1 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">Learn in sprints, ship real skills, and track progress in one platform.</h1>
             <p className="max-w-2xl text-sm text-blue-100 sm:text-base">Interactive courses, guided projects, and personalized support to help you stay consistent from day 1 to certification.</p>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -112,8 +110,9 @@ export default function HomePage() {
             Create Account
           </Link>
           <Link to="/courses" className="btn-secondary">
-              Explore Courses
-            </Link>
+            Explore Courses
+          </Link>
+        </div>
       </section>
     </div>
   );
