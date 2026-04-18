@@ -6,12 +6,16 @@ import { useGoogleLogin } from "@react-oauth/google";
 import api from "@/lib/api";
 import logoImg from "@/assets/logo_tran.png";
 
+type RegisterRole = "STUDENT" | "TEACHER";
+
 function RegisterPage() {
+  const canRegisterTeacher = import.meta.env.DEV || import.meta.env.VITE_ENABLE_TEACHER_SIGNUP === "true";
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
     password: "",
     confirmPassword: "",
+    role: "STUDENT" as RegisterRole,
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -39,8 +43,10 @@ function RegisterPage() {
         localStorage.setItem("user", JSON.stringify(response.data.user));
         window.dispatchEvent(new Event("auth-changed"));
         navigate("/dashboard");
-      } catch {
-        setError("Google register/login failed");
+      } catch (err: any) {
+        const message = err?.response?.data?.message || "Google register/login failed";
+        console.log("google auth error", err?.response?.status, err?.response?.data, err);
+        setError(Array.isArray(message) ? message[0] : message);
       }
     },
     onError: () => {
@@ -66,8 +72,8 @@ function RegisterPage() {
       return;
     }
 
-    if (formData.password.length < 3) {
-      setError("Mat khau qua ngan");
+    if (formData.password.length < 6) {
+      setError("Mat khau phai co it nhat 6 ky tu");
       return;
     }
 
@@ -84,6 +90,8 @@ function RegisterPage() {
         email: formData.email,
         password: formData.password,
         name: formData.fullName,
+        role: formData.role,
+        recaptchaToken,
       });
 
       localStorage.setItem("access_token", response.data.access_token);
@@ -138,6 +146,27 @@ function RegisterPage() {
           </div>
 
           <div>
+            <label htmlFor="role" className="mb-1.5 block text-sm font-semibold text-slate-700">
+              Account Type
+            </label>
+            <select
+              id="role"
+              value={formData.role}
+              onChange={(e) => {
+                const role = e.currentTarget.value as RegisterRole;
+                setFormData({
+                  ...formData,
+                  role,
+                });
+              }}
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-400">
+              <option value="STUDENT">Student</option>
+              {canRegisterTeacher && <option value="TEACHER">Teacher</option>}
+            </select>
+            {!canRegisterTeacher && <p className="mt-1 text-xs text-slate-500">Teacher sign-up is disabled in this environment.</p>}
+          </div>
+
+          <div>
             <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-slate-700">
               Password
             </label>
@@ -164,7 +193,7 @@ function RegisterPage() {
           <div className="flex justify-center py-1">
             <ReCAPTCHA
               ref={recaptchaRef}
-              sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+              sitekey="6LdgfrwsAAAAALmJXV3XZrG1VXllHDNboira-Ynz"
               onChange={(token) => {
                 setRecaptchaToken(token);
               }}

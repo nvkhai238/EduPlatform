@@ -1,29 +1,37 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useGoogleLogin } from "@react-oauth/google";
 import api from "@/lib/api";
 import logoImg from "@/assets/logo_tran.png";
+import ReCAPTCHA from "react-google-recaptcha";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const recaptchaRef = useRef<ReCAPTCHA>(null);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleGoogleAuth = useGoogleLogin({
     onSuccess: async (codeResponse) => {
       try {
+        console.log("google access_token", codeResponse.access_token?.slice(0, 20), codeResponse.access_token?.length);
         const response = await api.post("/auth/google", {
           token: codeResponse.access_token,
         });
+
         localStorage.setItem("access_token", response.data.access_token);
         localStorage.setItem("user", JSON.stringify(response.data.user));
         window.dispatchEvent(new Event("auth-changed"));
         navigate("/dashboard");
-      } catch {
-        setError("Google login failed");
+      } catch (err: any) {
+        const message = err?.response?.data?.message || "Google login failed";
+        console.log("google auth error", err?.response?.status, err?.response?.data, err);
+        setError(Array.isArray(message) ? message[0] : message);
       }
     },
     onError: () => {
@@ -34,12 +42,22 @@ export default function LoginPage() {
 
   const handleSignin = async () => {
     try {
-      setError(null);
+      if (loading) {
+        return;
+      }
 
       if (!email || !password) {
         setError("Wrong email or password");
         return;
       }
+
+      if (!recaptchaToken) {
+        setError("Vui long xac nhan reCAPTCHA");
+        return;
+      }
+
+      setError(null);
+      setLoading(true);
 
       const response = await api.post("/auth/login", { email, password });
       localStorage.setItem("access_token", response.data.access_token);
@@ -49,6 +67,10 @@ export default function LoginPage() {
     } catch (err: any) {
       const message = err?.response?.data?.message || "Wrong email or password";
       setError(Array.isArray(message) ? message[0] : message);
+      recaptchaRef.current?.reset();
+      setRecaptchaToken(null);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -81,6 +103,16 @@ export default function LoginPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+          </div>
+
+          <div className="flex justify-center py-1">
+            <ReCAPTCHA
+              ref={recaptchaRef}
+              sitekey="6LdgfrwsAAAAALmJXV3XZrG1VXllHDNboira-Ynz"
+              onChange={(token) => {
+                setRecaptchaToken(token);
+              }}
+            />
           </div>
 
           <button type="button" className="btn-primary w-full gap-2 py-3" onClick={handleSignin}>
