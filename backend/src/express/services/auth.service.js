@@ -3,6 +3,7 @@ const { OAuth2Client } = require('google-auth-library');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { usersService } = require('./users.service');
+const { verify } = require('crypto');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -14,9 +15,13 @@ function signToken(user) {
   }
 
   const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
-  return jwt.sign({ sub: user.id, email: user.email, role: user.role }, secret, {
-    expiresIn,
-  });
+  return jwt.sign(
+    { sub: user.id, email: user.email, role: user.role },
+    secret,
+    {
+      expiresIn,
+    },
+  );
 }
 
 async function getGoogleUserInfoFromIdToken(token) {
@@ -37,11 +42,14 @@ async function getGoogleUserInfoFromIdToken(token) {
 }
 
 async function getGoogleUserInfoFromAccessToken(token) {
-  const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-    headers: {
-      Authorization: `Bearer ${token}`,
+  const response = await fetch(
+    'https://www.googleapis.com/oauth2/v3/userinfo',
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     },
-  });
+  );
 
   if (!response.ok) {
     return null;
@@ -129,6 +137,34 @@ const authService = {
     }
 
     return this.buildAuthResponse(user);
+  },
+
+  async verifyCaptcha(token) {
+    const secretKey = process.env.RECAPTCHA_SECRET_KEY;
+
+    if (!secretKey) {
+      throw new Error('Recaptcha Token is needed');
+    }
+
+    const response = await fetch(
+      'https://www.google.com/recaptcha/api/siteverify',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          secret: secretKey,
+          response: token,
+        }),
+      },
+    );
+
+    const data = await response.json();
+
+    if (!data.success) {
+      throw new Error('INVALID_CAPTCHA');
+    }
   },
 };
 

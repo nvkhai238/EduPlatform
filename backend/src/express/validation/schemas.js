@@ -6,11 +6,13 @@ const registerSchema = z.object({
   password: z.string().min(6),
   name: z.string().trim().min(1),
   role: z.nativeEnum(UserRole).optional(),
+  recaptchaToken: z.string().min(1, 'Captcha Token is required'),
 });
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1),
+  recaptchaToken: z.string().min(1, 'Captcha Token is required'),
 });
 
 const googleAuthSchema = z.object({
@@ -22,7 +24,17 @@ const aiChatSchema = z.object({
 });
 
 const aiRecommendSchema = z.object({
-  userId: z.string().trim().min(1),
+  userId: z.string().trim().min(1).optional(),
+  limit: z.number().int().min(1).max(20).optional(),
+});
+
+const aiSearchSchema = z.object({
+  query: z.string().trim().min(1),
+  limit: z.number().int().min(1).max(20).optional(),
+});
+
+const aiSummarySchema = z.object({
+  courseId: z.string().trim().min(1),
 });
 
 const createCourseSchema = z.object({
@@ -47,6 +59,8 @@ module.exports = {
   googleAuthSchema,
   aiChatSchema,
   aiRecommendSchema,
+  aiSearchSchema,
+  aiSummarySchema,
   createCourseSchema,
   updateCourseSchema,
   enrollSchema,

@@ -1,4 +1,7 @@
-require('dotenv/config');
+const path = require('node:path');
+const dotenv = require('dotenv');
+
+dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
@@ -21,6 +24,11 @@ async function bootstrap() {
   );
 
   app.use(express.json());
+
+  app.use((_req, res, next) => {
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    return next();
+  });
 
   app.get('/', (_req, res) => {
     res.send('Welcome to EduPlatform API!');
