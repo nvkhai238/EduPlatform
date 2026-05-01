@@ -1,14 +1,14 @@
 # 🎓 EduPlatform - Online Learning Platform
 
-## 📋 Tổng Quan Dự Án
+## Tổng Quan Dự Án
 
 Nền tảng học trực tuyến tương tự Coursera, cho phép:
 
-- 👨‍🏫 Giáo viên đăng video, tạo khóa học
-- 👨‍🎓 Học sinh học tập, theo dõi tiến độ
-- 🤖 Tích hợp AI: gợi ý khóa học, chatbot hỗ trợ, tự động đánh giá
+- Giáo viên đăng video, tạo khóa học
+- Học sinh học tập, theo dõi tiến độ
+- Tích hợp AI: gợi ý khóa học, chatbot hỗ trợ, tự động đánh giá
 
-## 🚀 Tech Stack
+## Tech Stack
 
 ### Frontend
 
@@ -41,7 +41,7 @@ Nền tảng học trực tuyến tương tự Coursera, cho phép:
 - **AWS S3** - Video storage
 - **Socket.io** - Real-time features
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 eduplatform/
@@ -82,7 +82,7 @@ cp .env.example .env
 docker-compose up -d
 ```
 
-## 📚 Features Roadmap
+## Features Roadmap
 
 ### Phase 1: Core Features (Tháng 1-2)
 
@@ -112,7 +112,7 @@ docker-compose up -d
 - ✅ Analytics dashboard
 - ✅ Mobile app
 
-## 👨‍💻 Development Team
+## Development Team
 
 - nvkhai238 Code Lỏ
 
@@ -123,3 +123,12 @@ MIT License
 # EduPlatform
 
 An online learning app with AI support
+
+## Core Logic & AI Architecture
+
+The platform operates through a **Multi-Agent Collaboration & Reasoning** framework, ensuring that every learning path is both logically structured and highly adaptive:
+
+- **Data Ingestion & Profiling:** The system analyzes the user's current skill level, professional interests, and objectives to create a baseline profile.
+- **Long-Chain Reasoning (Path Planning):** Leveraging LLM-based reasoning, the system decomposes complex subjects (e.g., "Full-stack Development") into a sequential chain of micro-competencies. It evaluates prerequisite dependencies to ensure a solid foundational understanding before moving to advanced topics.
+- **Adaptive Feedback Loop:** An integrated **Optimization Agent** monitors learner progress and assessment performance in real-time. If a knowledge gap is identified, the logic triggers an automated "re-routing" mechanism, suggesting supplementary materials or adjusting the difficulty of upcoming milestones.
+- **Intelligent Resource Mapping:** The architecture seamlessly maps platform resources (videos, technical documentation, and quizzes) to the generated roadmap, making every step of the journey actionable and goal-oriented.
