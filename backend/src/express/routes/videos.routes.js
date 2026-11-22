@@ -10,6 +10,7 @@ const {
   VIDEO_UPLOAD_DIR,
 } = require('../services/videos.service');
 const { z } = require('zod');
+const { coursesService } = require('../services/courses.service');
 
 const uploadRouter = Router();
 ensureVideoUploadDir();
@@ -93,6 +94,7 @@ uploadRouter.post(
         duration: parsed.data.duration,
         videoUrl: `/api/videos/stream/${req.file.filename}`,
       });
+      coursesService.afterCurriculumChange(section.course.id);
 
       return res.status(201).json(lesson);
     } catch (error) {

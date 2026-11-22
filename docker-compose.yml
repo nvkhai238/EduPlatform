@@ -38,6 +38,13 @@ services:
       - REDIS_URL=redis://redis:6379
       - JWT_SECRET=your-secret-key-change-this
       - NODE_ENV=development
+      - CORS_ORIGIN=http://localhost:5173
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+    # Apply migrations before starting; run "docker compose exec backend npm run seed" once for demo data.
+    command: sh -c "npx prisma migrate deploy && npm run start:dev"
     ports:
       - "3000:3000"
     volumes:

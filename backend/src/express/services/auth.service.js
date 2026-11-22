@@ -3,7 +3,6 @@ const { OAuth2Client } = require('google-auth-library');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { usersService } = require('./users.service');
-const { verify } = require('crypto');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -139,11 +138,16 @@ const authService = {
     return this.buildAuthResponse(user);
   },
 
+  // Captcha is enforced only when RECAPTCHA_SECRET_KEY is configured (skipped in local dev).
   async verifyCaptcha(token) {
     const secretKey = process.env.RECAPTCHA_SECRET_KEY;
 
     if (!secretKey) {
-      throw new Error('Recaptcha Token is needed');
+      return;
+    }
+
+    if (!token) {
+      throw new Error('INVALID_CAPTCHA');
     }
 
     const response = await fetch(

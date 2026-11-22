@@ -3,6 +3,14 @@ const { prisma } = require('../lib/prisma');
 
 const enrollmentsService = {
   async enroll(studentId, courseId) {
+    const course = await prisma.course.findUnique({
+      where: { id: courseId },
+      select: { isPublished: true },
+    });
+    if (!course || !course.isPublished) {
+      throw new Error('COURSE_NOT_FOUND');
+    }
+
     const existing = await prisma.enrollment.findUnique({
       where: { studentId_courseId: { studentId, courseId } },
     });

@@ -1,5 +1,15 @@
 const { prisma } = require('../lib/prisma');
 
+const publicUserSelect = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+  avatar: true,
+  bio: true,
+  createdAt: true,
+};
+
 const usersService = {
   create(data) {
     return prisma.user.create({ data });
@@ -14,30 +24,21 @@ const usersService = {
   },
 
   findPublicById(id) {
-    return prisma.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        avatar: true,
-        createdAt: true,
-      },
-    });
+    return prisma.user.findUnique({ where: { id }, select: publicUserSelect });
   },
 
   findAllPublic() {
     return prisma.user.findMany({
       select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        avatar: true,
-        createdAt: true,
+        ...publicUserSelect,
+        _count: { select: { enrollments: true, teachingCourses: true, articles: true } },
       },
+      orderBy: { createdAt: 'desc' },
     });
+  },
+
+  updateRole(id, role) {
+    return prisma.user.update({ where: { id }, data: { role }, select: publicUserSelect });
   },
 };
 
