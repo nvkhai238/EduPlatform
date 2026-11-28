@@ -2,7 +2,8 @@ import { FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, ChevronUp, Eye, FileText, Pencil, PlayCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Eye, FileText, ListChecks, Pencil, PlayCircle, Plus, Trash2 } from "lucide-react";
+import QuizEditor from "./QuizEditor";
 import api, { apiError } from "@/lib/api";
 import type { Category, CourseDetail, Lesson, LessonType, Level, Section } from "@/lib/types";
 import { ErrorBox, Loading, PageHeader, inputClass, labelClass } from "@/components/common";
@@ -82,7 +83,7 @@ function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved
           <label htmlFor="c-price" className={labelClass}>
             Price (USD, 0 = free)
           </label>
-          <input id="c-price" type="number" min={0} step="0.01" value={form.price} onChange={(e) => set("price", Number(e.target.value))} className={inputClass} />
+          <input id="c-price" type="number" min={0} step={1000} value={form.price} onChange={(e) => set("price", Number(e.target.value))} className={inputClass} />
         </div>
       </div>
       <div>
@@ -291,13 +292,20 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
           <li key={lesson.id} className="px-4 py-3">
             {editing === lesson.id ? (
               <LessonForm lesson={lesson} sectionId={section.id} nextPosition={lesson.position} onDone={done} />
+            ) : editing === `quiz:${lesson.id}` ? (
+              <QuizEditor lessonId={lesson.id} lessonTitle={lesson.title} onDone={done} />
             ) : (
               <div className="flex items-center gap-3 text-sm">
-                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-blue-600" /> : <FileText className="h-4 w-4 shrink-0 text-blue-600" />}
+                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-blue-600" /> : lesson.type === "QUIZ" ? <ListChecks className="h-4 w-4 shrink-0 text-blue-600" /> : <FileText className="h-4 w-4 shrink-0 text-blue-600" />}
                 <span className="min-w-0 flex-1 truncate text-slate-700">{lesson.title}</span>
                 {lesson.isFree && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Free</span>}
-                {!lesson.content && <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline">No text for AI</span>}
+                {!lesson.content && lesson.type !== "QUIZ" && <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline">No text for AI</span>}
                 <span className="text-xs text-slate-400">{lesson.duration || 0} min</span>
+                {lesson.type === "QUIZ" && (
+                  <button type="button" className="rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50" onClick={() => setEditing(`quiz:${lesson.id}`)}>
+                    Edit questions
+                  </button>
+                )}
                 <button type="button" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label={`Edit ${lesson.title}`} onClick={() => setEditing(lesson.id)}>
                   <Pencil className="h-4 w-4" />
                 </button>

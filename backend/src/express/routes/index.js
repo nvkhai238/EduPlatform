@@ -7,6 +7,7 @@ const { articlesRouter } = require('./articles.routes');
 const { enrollmentsRouter } = require('./enrollments.routes');
 const { progressRouter, dashboardRouter } = require('./progress.routes');
 const { videosRouter } = require('./videos.routes');
+const { lessonsRouter } = require('./lessons.routes');
 
 const apiRouter = Router();
 
@@ -19,6 +20,7 @@ apiRouter.use('/enrollments', enrollmentsRouter);
 apiRouter.use('/progress', progressRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/videos', videosRouter);
+apiRouter.use(lessonsRouter);
 apiRouter.use(curriculumRouter);
 
 module.exports = { apiRouter };

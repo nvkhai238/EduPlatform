@@ -11,6 +11,7 @@ const {
 } = require('../services/videos.service');
 const { z } = require('zod');
 const { coursesService } = require('../services/courses.service');
+const { verifyVideoToken } = require('./lessons.routes');
 
 const uploadRouter = Router();
 ensureVideoUploadDir();
@@ -106,6 +107,10 @@ uploadRouter.post(
 uploadRouter.get('/stream/:filename', async (req, res, next) => {
   try {
     const filename = path.basename(req.params.filename);
+    // Links come from GET /api/lessons/:id/video-url, which checks the viewer may watch the lesson.
+    if (!verifyVideoToken(req.query.token, filename)) {
+      return res.status(401).json({ message: 'Video link is missing or expired' });
+    }
     const videoPath = path.join(VIDEO_UPLOAD_DIR, filename);
 
     if (!fs.existsSync(videoPath)) {
