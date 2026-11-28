@@ -2,20 +2,35 @@ import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Bot, CheckCircle2, Circle, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Lock } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import type { CourseDetail, Lesson } from "@/lib/types";
 import { ErrorBox, Loading, ProgressBar, Prose } from "@/components/common";
+import TutorWidget from "@/components/ai/TutorWidget";
+import QuizPlayer from "./QuizPlayer";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
-/** YouTube links become embeds; uploaded files are streamed from the API. */
-function VideoPlayer({ url, title }: { url: string; title: string }) {
+/**
+ * YouTube links become embeds; uploaded files play from a signed, expiring link the API issues
+ * only to viewers who may watch the lesson.
+ */
+function VideoPlayer({ lessonId, title }: { lessonId: string; title: string }) {
+  const link = useQuery({
+    queryKey: ["video-url", lessonId],
+    queryFn: async () => (await api.get<{ url: string }>(`/lessons/${lessonId}/video-url`)).data.url,
+    // The signed link lives 4 hours; refetching would restart playback.
+    staleTime: Infinity,
+  });
+  if (link.isLoading) return <div className="aspect-video w-full animate-pulse rounded-2xl bg-slate-200" />;
+  if (!link.data) return <ErrorBox message={apiError(link.error, "Video not available.")} />;
+
+  const url = link.data;
   const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{11})/);
   if (yt) {
     return <iframe className="aspect-video w-full rounded-2xl" src={`https://www.youtube.com/embed/${yt[1]}`} title={title} allowFullScreen />;
   }
-  return <video className="aspect-video w-full rounded-2xl bg-black" src={url.startsWith("/api") ? `${API_URL}${url}` : url} controls preload="metadata" />;
+  return <video className="aspect-video w-full rounded-2xl bg-black" src={url.startsWith("/api") ? `${API_URL}${url}` : url} controls preload="metadata" aria-label={title} />;
 }
 
 export default function LessonPage() {
@@ -93,22 +108,20 @@ export default function LessonPage() {
             </div>
           ) : (
             <>
-              {lesson.videoUrl && <VideoPlayer url={lesson.videoUrl} title={lesson.title} />}
+              {lesson.videoUrl && <VideoPlayer key={lesson.id} lessonId={lesson.id} title={lesson.title} />}
               {lesson.content ? <Prose text={lesson.content} /> : lesson.description && <p className="text-slate-600">{lesson.description}</p>}
+              {lesson.type === "QUIZ" && <QuizPlayer key={lesson.id} lessonId={lesson.id} courseId={courseId!} onPassed={() => queryClient.invalidateQueries({ queryKey: ["progress", courseId] })} />}
             </>
           )}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5">
-            {enrolled && !lesson.locked && (
+            {/* Quiz lessons are completed by passing the quiz. */}
+            {enrolled && !lesson.locked && lesson.type !== "QUIZ" && (
               <button type="button" className={isDone ? "btn-secondary gap-2" : "btn-primary gap-2"} onClick={() => toggle.mutate(!isDone)} disabled={toggle.isPending}>
                 {isDone ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Circle className="h-4 w-4" />}
                 {isDone ? "Completed - mark as not done" : "Mark as complete"}
               </button>
             )}
-            <Link to={`/ai-assistant?courseId=${courseId}&q=${encodeURIComponent(`Explain the lesson "${lesson.title}" with a simple example`)}`} className="btn-secondary gap-2">
-              <Bot className="h-4 w-4" />
-              Ask AI tutor
-            </Link>
             <div className="ml-auto flex gap-2">
               {prev && (
                 <Link to={`/learn/${courseId}/${prev.id}`} className="btn-secondary gap-1" aria-label="Previous lesson">
@@ -161,6 +174,8 @@ export default function LessonPage() {
           </div>
         ))}
       </aside>
+
+      {!lesson.locked && <TutorWidget courseId={courseId!} lessonId={lesson.id} lessonTitle={lesson.title} />}
     </div>
   );
 }
