@@ -1,9 +1,17 @@
+/** Error carrying an HTTP status; the error handler sends it as { message }. */
+function httpError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
 function notFoundHandler(_req, res) {
   res.status(404).json({ message: 'Route not found' });
 }
 
 // Maps known Prisma errors to HTTP codes; everything else is a 500 without internals leaking.
 function errorHandler(err, _req, res, _next) {
+  if (err?.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ message: err.message });
+  }
   if (err?.code === 'P2025') {
     return res.status(404).json({ message: 'Resource not found' });
   }
@@ -20,6 +28,7 @@ function errorHandler(err, _req, res, _next) {
 }
 
 module.exports = {
+  httpError,
   notFoundHandler,
   errorHandler,
 };

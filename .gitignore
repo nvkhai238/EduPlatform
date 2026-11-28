@@ -184,3 +184,7 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
+
+# E2E artifacts
+e2e/report/
+e2e/test-results/
