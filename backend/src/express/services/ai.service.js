@@ -2,7 +2,9 @@
 // with a deterministic offline mode when no LLM key is configured.
 const { EnrollmentStatus, UserRole } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
-const { chatCompletion, isLlmEnabled } = require('../lib/llm');
+const { chatCompletion, chatCompletionStream, isLlmEnabled } = require('../lib/llm');
+const { lessonAccess } = require('../lib/access');
+const { httpError } = require('../middlewares/error.middleware');
 const { fold, tokenize, clozeQuestions } = require('../lib/text');
 const { rankCourses, planLearningPath } = require('../lib/planner');
 const { knowledgeService } = require('./knowledge.service');
@@ -141,7 +143,8 @@ function buildToolset(user, ctx) {
       },
       run: async ({ query, courseId }) => {
         const hits = await knowledgeService.retrieve(query, {
-          courseId: courseId || undefined,
+          user,
+          courseId: courseId || ctx.courseId || undefined,
           limit: 5,
         });
         return hits.map((hit) => ({ ref: ctx.addSource(hit), title: hit.title, content: hit.content }));
@@ -304,6 +307,9 @@ function systemPrompt(user, profileName, ctx, isStaff) {
     `You are EduPlatform Tutor, an AI learning agent for an online course platform. Today is ${new Date().toISOString().slice(0, 10)}.`,
     `User: ${profileName} (role: ${user.role}).`,
     ctx.courseTitle ? `The user is currently studying course "${ctx.courseTitle}" (courseId ${ctx.courseId}). Prefer that courseId when searching.` : '',
+    ctx.lesson
+      ? `The user has lesson "${ctx.lesson.title}" open right now. "This lesson" means it. Lesson text (may be cut):\n"""\n${ctx.lesson.excerpt}\n"""`
+      : '',
     'Rules:',
     '- Reply in the same language as the user (Vietnamese or English).',
     '- For academic or course-content questions, call search_knowledge first and ground the answer in the passages. Cite passages inline as [n]. If nothing relevant is found, say so, then answer from general knowledge and mark it as general knowledge.',
@@ -319,7 +325,10 @@ function systemPrompt(user, profileName, ctx, isStaff) {
     .join('\n');
 }
 
-async function llmAgent(user, message, history, ctx, tools, profileName) {
+async function llmAgent(user, message, history, ctx, tools, profileName, { onDelta, signal } = {}) {
+  // Streaming mode forwards answer tokens as they arrive; tool rounds look the same either way.
+  const complete = (args) =>
+    onDelta ? chatCompletionStream({ ...args, onDelta, signal }) : chatCompletion({ ...args, signal });
   const isStaff = Boolean(tools.get_class_insights);
   const toolSpecs = Object.entries(tools).map(([name, tool]) => ({
     type: 'function',
@@ -333,7 +342,7 @@ async function llmAgent(user, message, history, ctx, tools, profileName) {
   ];
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
-    const reply = await chatCompletion({ messages, tools: toolSpecs });
+    const reply = await complete({ messages, tools: toolSpecs });
     if (!reply.tool_calls?.length) return reply.content?.trim() || '';
 
     messages.push({ role: 'assistant', content: reply.content || '', tool_calls: reply.tool_calls });
@@ -355,7 +364,7 @@ async function llmAgent(user, message, history, ctx, tools, profileName) {
   }
 
   // Tool budget exhausted: force a final answer from what was gathered.
-  const final = await chatCompletion({ messages });
+  const final = await complete({ messages });
   return final.content?.trim() || '';
 }
 
@@ -386,75 +395,220 @@ function createContext(courseId, courseTitle) {
   };
 }
 
-const aiService = {
-  async chat(user, message, { courseId } = {}) {
-    const [profile, course, recent] = await Promise.all([
-      prisma.user.findUnique({ where: { id: user.userId }, select: { name: true } }),
-      courseId
-        ? prisma.course.findUnique({ where: { id: courseId }, select: { id: true, title: true } })
-        : null,
-      prisma.chatMessage.findMany({
-        where: { userId: user.userId },
-        orderBy: { createdAt: 'desc' },
-        take: HISTORY_TURNS,
-        select: { role: true, content: true },
-      }),
-    ]);
+const LESSON_EXCERPT_CHARS = 2000;
+const conversationSelect = { id: true, title: true, courseId: true, lessonId: true, updatedAt: true };
 
-    const ctx = createContext(course?.id, course?.title);
-    const tools = buildToolset(user, ctx);
-    // Wrap tools so offline mode also records which ones ran.
-    for (const [name, tool] of Object.entries(tools)) {
-      const run = tool.run;
-      tool.run = (args) => {
-        ctx.toolsUsed.add(name);
-        return run(args);
-      };
-    }
+/** Loads the conversation, lesson access, course and history the agent needs for one message. */
+async function prepareChat(user, { message, courseId, lessonId, conversationId }) {
+  let conversation = null;
+  if (conversationId) {
+    conversation = await prisma.conversation.findFirst({
+      where: { id: conversationId, userId: user.userId },
+      select: conversationSelect,
+    });
+    if (!conversation) throw httpError(404, 'Conversation not found');
+  }
+
+  // Access is re-checked on every message: enrollment can end while a widget conversation lives on.
+  const effectiveLessonId = lessonId || conversation?.lessonId;
+  let lesson = null;
+  if (effectiveLessonId) {
+    const access = await lessonAccess(user, effectiveLessonId);
+    if (!access) throw httpError(404, 'Lesson not found');
+    if (!access.allowed) throw httpError(403, 'You cannot open this lesson');
+    lesson = access;
+  }
+  const effectiveCourseId = lesson?.courseId || courseId || conversation?.courseId || undefined;
+
+  if (!conversation && lesson) {
+    conversation = await prisma.conversation.findFirst({
+      where: { userId: user.userId, lessonId: lesson.lesson.id },
+      orderBy: { updatedAt: 'desc' },
+      select: conversationSelect,
+    });
+  }
+  if (!conversation) {
+    conversation = await prisma.conversation.create({
+      data: {
+        userId: user.userId,
+        title: lesson ? lesson.lesson.title.slice(0, 120) : message.replace(/\s+/g, ' ').slice(0, 60),
+        courseId: effectiveCourseId || null,
+        lessonId: lesson?.lesson.id || null,
+      },
+      select: conversationSelect,
+    });
+  }
+
+  const [profile, course, recent] = await Promise.all([
+    prisma.user.findUnique({ where: { id: user.userId }, select: { name: true } }),
+    effectiveCourseId
+      ? prisma.course.findUnique({ where: { id: effectiveCourseId }, select: { id: true, title: true } })
+      : null,
+    prisma.chatMessage.findMany({
+      where: { conversationId: conversation.id },
+      orderBy: { createdAt: 'desc' },
+      take: HISTORY_TURNS,
+      select: { role: true, content: true },
+    }),
+  ]);
+
+  const ctx = createContext(course?.id, course?.title);
+  if (lesson) {
+    ctx.lesson = {
+      id: lesson.lesson.id,
+      title: lesson.lesson.title,
+      excerpt: (lesson.lesson.content || '').slice(0, LESSON_EXCERPT_CHARS),
+    };
+  }
+  const tools = buildToolset(user, ctx);
+  // Wrap tools so both modes record which ones ran, and streaming can announce them.
+  for (const [name, tool] of Object.entries(tools)) {
+    const run = tool.run;
+    tool.run = (args) => {
+      ctx.toolsUsed.add(name);
+      ctx.onTool?.(name);
+      return run(args);
+    };
+  }
+
+  return { conversation, ctx, tools, profileName: profile?.name || 'Learner', history: recent.reverse() };
+}
+
+/** Stores the question and the answer, and bumps the conversation to the top of the list. */
+async function saveTurn(user, conversation, message, reply, meta) {
+  const [, assistantMessage] = await prisma.$transaction([
+    prisma.chatMessage.create({
+      data: { userId: user.userId, conversationId: conversation.id, role: 'user', content: message },
+    }),
+    prisma.chatMessage.create({
+      data: { userId: user.userId, conversationId: conversation.id, role: 'assistant', content: reply, meta },
+    }),
+    prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } }),
+  ]);
+  return assistantMessage;
+}
+
+function buildMeta(provider, ctx, extra = {}) {
+  return {
+    provider,
+    sources: ctx.sources,
+    tools: [...ctx.toolsUsed],
+    learningPath: ctx.learningPath,
+    courseId: ctx.courseId || null,
+    lessonId: ctx.lesson?.id || null,
+    ...extra,
+  };
+}
+
+const aiService = {
+  async chat(user, body) {
+    const { conversation, ctx, tools, profileName, history } = await prepareChat(user, body);
 
     let provider = 'offline';
     let reply = '';
     if (isLlmEnabled()) {
       try {
-        reply = await llmAgent(user, message, recent.reverse(), ctx, tools, profile?.name || 'Learner');
+        reply = await llmAgent(user, body.message, history, ctx, tools, profileName);
         provider = 'llm';
       } catch (error) {
         console.error('LLM agent failed, using offline agent:', error.message);
       }
     }
     if (!reply) {
-      reply = await offlineAgent(user, message, ctx, tools);
+      reply = await offlineAgent(user, body.message, ctx, tools);
     }
 
-    const meta = {
-      provider,
-      sources: ctx.sources,
-      tools: [...ctx.toolsUsed],
-      learningPath: ctx.learningPath,
-      courseId: course?.id || null,
-    };
-
-    const [, assistantMessage] = await prisma.$transaction([
-      prisma.chatMessage.create({ data: { userId: user.userId, role: 'user', content: message } }),
-      prisma.chatMessage.create({
-        data: { userId: user.userId, role: 'assistant', content: reply, meta },
-      }),
-    ]);
-
-    return { message: assistantMessage, ...meta };
+    const meta = buildMeta(provider, ctx);
+    const message = await saveTurn(user, conversation, body.message, reply, meta);
+    return { message, conversation, ...meta };
   },
 
-  async getHistory(userId, limit = 50) {
+  /**
+   * Same agent as chat(), streamed through emit(event, data): conversation, tool, delta, done.
+   * When the client disconnects (signal aborted) the partial answer is saved with truncated: true.
+   */
+  async chatStream(user, body, { emit, signal }) {
+    const { conversation, ctx, tools, profileName, history } = await prepareChat(user, body);
+    emit('conversation', { id: conversation.id, title: conversation.title });
+    ctx.onTool = (name) => emit('tool', { name });
+
+    let reply = '';
+    const onDelta = (text) => {
+      reply += text;
+      if (!signal.aborted) emit('delta', { text });
+    };
+
+    let provider = 'offline';
+    let truncated = false;
+    if (isLlmEnabled()) {
+      try {
+        const final = await llmAgent(user, body.message, history, ctx, tools, profileName, { onDelta, signal });
+        if (!reply && final) onDelta(final);
+        provider = 'llm';
+      } catch (error) {
+        if (signal.aborted || reply) {
+          // Keep what the learner already saw rather than replacing it with an offline answer.
+          truncated = true;
+          provider = 'llm';
+          if (!signal.aborted) console.error('LLM stream failed mid-answer:', error.message);
+        } else {
+          console.error('LLM agent failed, using offline agent:', error.message);
+        }
+      }
+    }
+    if (!reply && !signal.aborted) {
+      onDelta(await offlineAgent(user, body.message, ctx, tools));
+      provider = 'offline';
+    }
+
+    // Stopped before any text: nothing worth keeping in the history.
+    if (signal.aborted && !reply) return null;
+
+    const meta = buildMeta(provider, ctx, truncated || signal.aborted ? { truncated: true } : {});
+    const message = await saveTurn(user, conversation, body.message, reply, meta);
+    if (!signal.aborted) emit('done', { messageId: message.id, ...meta });
+    return message;
+  },
+
+  listConversations(userId, { lessonId } = {}) {
+    return prisma.conversation.findMany({
+      where: { userId, ...(lessonId ? { lessonId } : {}) },
+      orderBy: { updatedAt: 'desc' },
+      select: conversationSelect,
+      take: 100,
+    });
+  },
+
+  createConversation(userId, { title } = {}) {
+    return prisma.conversation.create({
+      data: { userId, title: title || 'Cuộc hội thoại mới' },
+      select: conversationSelect,
+    });
+  },
+
+  async renameConversation(userId, id, title) {
+    const { count } = await prisma.conversation.updateMany({ where: { id, userId }, data: { title } });
+    if (!count) throw httpError(404, 'Conversation not found');
+    return prisma.conversation.findUnique({ where: { id }, select: conversationSelect });
+  },
+
+  async deleteConversation(userId, id) {
+    const { count } = await prisma.conversation.deleteMany({ where: { id, userId } });
+    if (!count) throw httpError(404, 'Conversation not found');
+  },
+
+  async getMessages(userId, id, limit = 100) {
+    const conversation = await prisma.conversation.findFirst({
+      where: { id, userId },
+      select: conversationSelect,
+    });
+    if (!conversation) throw httpError(404, 'Conversation not found');
     const rows = await prisma.chatMessage.findMany({
-      where: { userId },
+      where: { conversationId: id },
       orderBy: { createdAt: 'desc' },
       take: limit,
     });
-    return { history: rows.reverse() };
-  },
-
-  async clearHistory(userId) {
-    await prisma.chatMessage.deleteMany({ where: { userId } });
+    return { conversation, messages: rows.reverse() };
   },
 
   async recommend(userId, { interest, limit = 6 } = {}) {
@@ -465,8 +619,8 @@ const aiService = {
   learningPath: buildLearningPath,
   classInsights,
 
-  search(query, courseId) {
-    return knowledgeService.retrieve(query, { courseId, limit: 8 });
+  search(user, query, courseId) {
+    return knowledgeService.retrieve(query, { user, courseId, limit: 8 });
   },
 
   status() {
