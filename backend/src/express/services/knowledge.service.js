@@ -1,23 +1,43 @@
+const { Prisma } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
 const { embed } = require('../lib/llm');
-const { tokenize, chunkText, bm25Scores, cosine } = require('../lib/text');
+const { accessibleCourseIds } = require('../lib/access');
+const { fold, tokenize, chunkText, bm25Scores } = require('../lib/text');
 
 const EMBED_BATCH = 64;
+const EMBEDDING_DIMENSIONS = 1536;
+const CANDIDATES = 30;
 const chains = new Map();
+
+const toVector = (values) => `[${values.join(',')}]`;
 
 async function saveChunks(rows) {
   if (!rows.length) return 0;
 
-  const vectors = [];
+  const created = await prisma.knowledgeChunk.createManyAndReturn({
+    data: rows.map((row) => ({ ...row, searchText: fold(`${row.title} ${row.content}`) })),
+    select: { id: true },
+  });
+  await prisma.$executeRaw`
+    UPDATE "knowledge_chunks" SET "tsv" = to_tsvector('simple', "searchText")
+    WHERE "id" = ANY(${created.map((c) => c.id)}::text[])`;
+
   for (let i = 0; i < rows.length; i += EMBED_BATCH) {
     const batch = rows.slice(i, i + EMBED_BATCH);
-    const result = await embed(batch.map((row) => `${row.title}\n${row.content}`));
-    vectors.push(...(result || batch.map(() => [])));
+    const vectors = await embed(batch.map((row) => `${row.title}\n${row.content}`));
+    if (!vectors) break;
+    const usable = vectors
+      .map((vector, j) => ({ id: created[i + j].id, vector }))
+      .filter(({ vector }) => vector?.length === EMBEDDING_DIMENSIONS);
+    if (usable.length !== vectors.length) {
+      console.warn(`Embedding model must return ${EMBEDDING_DIMENSIONS} dimensions; some chunks stay lexical-only.`);
+    }
+    if (!usable.length) continue;
+    await prisma.$executeRaw`
+      UPDATE "knowledge_chunks" k SET "embedding" = v.e::vector
+      FROM unnest(${usable.map((u) => u.id)}::text[], ${usable.map((u) => toVector(u.vector))}::text[]) AS v(id, e)
+      WHERE k."id" = v.id`;
   }
-
-  await prisma.knowledgeChunk.createMany({
-    data: rows.map((row, i) => ({ ...row, embedding: vectors[i] })),
-  });
   return rows.length;
 }
 
@@ -73,6 +93,8 @@ const knowledgeService = {
             courseId: course.id,
             title: `${course.title} / ${lesson.title}`,
             content: piece,
+            // Paid lesson text is only retrieved for users who may view the course.
+            isPublic: lesson.isFree,
           });
         }
       }
@@ -127,34 +149,59 @@ const knowledgeService = {
   },
 
   /**
-   * Hybrid retrieval: BM25 always, blended with cosine similarity when embeddings exist.
-   * shortcut: scores every chunk in memory, fine to ~10k chunks; move to pgvector + tsvector beyond that.
+   * Hybrid retrieval inside PostgreSQL: up to 30 full-text candidates and 30 nearest vectors, both
+   * filtered by what the user may read, then re-scored as 0.7 * cosine + 0.3 * BM25 (BM25 only
+   * without embeddings).
    */
-  async retrieve(query, { courseId, limit = 5 } = {}) {
-    const chunks = await prisma.knowledgeChunk.findMany({
-      where: courseId ? { courseId } : undefined,
-    });
-    if (!chunks.length) return [];
+  async retrieve(query, { user, courseId, limit = 5 } = {}) {
+    const allowed = await accessibleCourseIds(user);
+    const accessFilter =
+      allowed === null ? Prisma.sql`TRUE` : Prisma.sql`("isPublic" OR "courseId" = ANY(${allowed}::text[]))`;
+    const courseFilter = courseId ? Prisma.sql`AND "courseId" = ${courseId}` : Prisma.empty;
 
-    const lexical = bm25Scores(
-      tokenize(query),
-      chunks.map((chunk) => tokenize(`${chunk.title} ${chunk.content}`)),
-    );
+    const queryTokens = tokenize(query);
+    // to_tsquery syntax is strict; keep plain alphanumeric terms only.
+    const terms = [...new Set(queryTokens)].filter((t) => /^[a-z0-9]+$/.test(t));
+    const [queryVector] = (await embed([query])) || [];
+    const vector = queryVector?.length === EMBEDDING_DIMENSIONS ? toVector(queryVector) : null;
+
+    const [lexicalIds, vectorIds] = await Promise.all([
+      terms.length
+        ? prisma.$queryRaw`
+            SELECT "id" FROM "knowledge_chunks"
+            WHERE ${accessFilter} ${courseFilter}
+              -- Same expression as knowledge_chunks_tsv_idx, so the GIN index is used.
+              AND coalesce("tsv", ''::tsvector) @@ to_tsquery('simple', ${terms.join(' | ')})
+            ORDER BY ts_rank("tsv", to_tsquery('simple', ${terms.join(' | ')})) DESC
+            LIMIT ${CANDIDATES}`
+        : [],
+      vector
+        ? prisma.$queryRaw`
+            SELECT "id" FROM "knowledge_chunks"
+            WHERE ${accessFilter} ${courseFilter} AND "embedding" IS NOT NULL
+            ORDER BY "embedding" <=> ${vector}::vector
+            LIMIT ${CANDIDATES}`
+        : [],
+    ]);
+
+    const ids = [...new Set([...lexicalIds, ...vectorIds].map((row) => row.id))];
+    if (!ids.length) return [];
+
+    const chunks = await prisma.$queryRaw`
+      SELECT "id", "sourceType", "sourceId", "courseId", "title", "content", "searchText",
+        ${vector ? Prisma.sql`CASE WHEN "embedding" IS NULL THEN 0 ELSE 1 - ("embedding" <=> ${vector}::vector) END` : Prisma.sql`0`}::float8 AS "cos"
+      FROM "knowledge_chunks" WHERE "id" = ANY(${ids}::text[])`;
+
+    const lexical = bm25Scores(queryTokens, chunks.map((chunk) => tokenize(chunk.searchText)));
     const maxLexical = Math.max(...lexical) || 1;
-
-    const hasVectors = chunks.some((chunk) => chunk.embedding.length);
-    const [queryVector] = (hasVectors && (await embed([query]))) || [];
 
     return chunks
       .map((chunk, i) => {
         const lex = lexical[i] / maxLexical;
-        const score = queryVector
-          ? 0.7 * cosine(queryVector, chunk.embedding) + 0.3 * lex
-          : lex;
-        return { chunk, score };
+        return { chunk, score: vector ? 0.7 * chunk.cos + 0.3 * lex : lex };
       })
       // Lexical scores are normalized to the best hit; weak matches are mostly shared common words.
-      .filter((item) => item.score > (queryVector ? 0.25 : 0.3))
+      .filter((item) => item.score > (vector ? 0.25 : 0.3))
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map(({ chunk, score }) => ({
@@ -171,7 +218,9 @@ const knowledgeService = {
   async stats() {
     const [total, embedded, byType] = await Promise.all([
       prisma.knowledgeChunk.count(),
-      prisma.knowledgeChunk.count({ where: { NOT: { embedding: { isEmpty: true } } } }),
+      prisma.$queryRaw`SELECT count(*)::int AS n FROM "knowledge_chunks" WHERE "embedding" IS NOT NULL`.then(
+        ([row]) => row.n,
+      ),
       prisma.knowledgeChunk.groupBy({ by: ['sourceType'], _count: { _all: true } }),
     ]);
     return {
