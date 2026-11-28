@@ -1,11 +1,12 @@
-const { EnrollmentStatus } = require('@prisma/client');
+const { EnrollmentStatus, OrderStatus } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
 
 const enrollmentsService = {
+  /** Free courses, or paid ones with a PAID order or an earlier (dropped) enrollment. */
   async enroll(studentId, courseId) {
     const course = await prisma.course.findUnique({
       where: { id: courseId },
-      select: { isPublished: true },
+      select: { isPublished: true, price: true },
     });
     if (!course || !course.isPublished) {
       throw new Error('COURSE_NOT_FOUND');
@@ -14,6 +15,11 @@ const enrollmentsService = {
     const existing = await prisma.enrollment.findUnique({
       where: { studentId_courseId: { studentId, courseId } },
     });
+
+    if (!existing && Math.round(course.price) > 0) {
+      const paid = await prisma.order.count({ where: { studentId, courseId, status: OrderStatus.PAID } });
+      if (!paid) throw new Error('PAYMENT_REQUIRED');
+    }
 
     if (existing) {
       if (existing.status === EnrollmentStatus.DROPPED) {

@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import type { CourseCard } from "@/lib/types";
-import { EmptyState, ErrorBox, LevelBadge, Loading, PageHeader, formatDate, formatPrice } from "@/components/common";
+import { EmptyState, ErrorBox, LevelBadge, Loading, PageHeader } from "@/components/common";
+import { formatDate, formatPrice } from "@/lib/format";
 
 export default function StudioCourses() {
   const queryClient = useQueryClient();

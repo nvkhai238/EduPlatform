@@ -5,7 +5,8 @@ import { Bot, CheckCircle2, Lock, Pencil, PlayCircle, FileText } from "lucide-re
 import api, { apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { CourseDetail } from "@/lib/types";
-import { ErrorBox, LevelBadge, Loading, ProgressBar, formatPrice } from "@/components/common";
+import { ErrorBox, LevelBadge, Loading, ProgressBar } from "@/components/common";
+import { formatPrice } from "@/lib/format";
 
 export default function CourseDetailPage() {
   const { id } = useParams();
@@ -18,9 +19,20 @@ export default function CourseDetailPage() {
     queryFn: async () => (await api.get<CourseDetail>(`/courses/${id}`)).data,
   });
 
+  const payments = useQuery({
+    queryKey: ["payments-config"],
+    queryFn: async () => (await api.get<{ enabled: boolean }>("/payments/config")).data,
+    staleTime: Infinity,
+  });
+
+  // Free courses enroll at once; paid ones redirect to VNPay and come back to /payment/result.
   const enroll = useMutation({
-    mutationFn: () => api.post("/enrollments", { courseId: id }),
-    onSuccess: () => {
+    mutationFn: async () => (await api.post<{ enrolled: boolean; paymentUrl?: string }>("/payments/checkout", { courseId: id })).data,
+    onSuccess: (data) => {
+      if (data.paymentUrl) {
+        window.location.assign(data.paymentUrl);
+        return;
+      }
       toast.success("Enrolled. Happy learning!");
       queryClient.invalidateQueries({ queryKey: ["course", id] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -125,9 +137,11 @@ export default function CourseDetailPage() {
                   {access.progress >= 100 ? "Review course" : access.progress > 0 ? "Continue learning" : "Start learning"}
                 </Link>
               </>
-            ) : access.canManage ? null : (
+            ) : access.canManage ? null : course.price > 0 && payments.data && !payments.data.enabled && access.status !== "DROPPED" ? (
+              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Online payment is not available right now. Please try again later.</p>
+            ) : (
               <button type="button" className="btn-primary w-full" onClick={handleEnroll} disabled={enroll.isPending || !course.isPublished}>
-                {enroll.isPending ? "Enrolling..." : "Enroll now"}
+                {enroll.isPending ? "Please wait..." : course.price > 0 && access.status !== "DROPPED" ? `Buy with VNPay - ${formatPrice(course.price)}` : "Enroll now"}
               </button>
             )}
 

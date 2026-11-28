@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import type { ArticleCard } from "@/lib/types";
-import { EmptyState, ErrorBox, Loading, PageHeader, formatDate } from "@/components/common";
+import { EmptyState, ErrorBox, Loading, PageHeader } from "@/components/common";
+import { formatDate } from "@/lib/format";
 
 export default function StudioArticles() {
   const queryClient = useQueryClient();

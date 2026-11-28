@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { BookOpen, Database, FileText, LayoutDashboard, Users } from "lucide-react";
+import { BookOpen, Database, FileText, LayoutDashboard, Receipt, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
 export default function StudioLayout() {
@@ -12,6 +12,7 @@ export default function StudioLayout() {
     ...(isAdmin
       ? [
           { to: "/studio/users", label: "Users", icon: Users },
+          { to: "/studio/orders", label: "Orders", icon: Receipt },
           { to: "/studio/knowledge", label: "AI knowledge", icon: Database },
         ]
       : []),

@@ -80,13 +80,5 @@ export function Prose({ text }: { text: string }) {
   );
 }
 
-export function formatDate(value?: string | null) {
-  return value ? new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
-}
-
-export function formatPrice(price: number) {
-  return price > 0 ? `$${price.toFixed(2)}` : "Free";
-}
-
 export const inputClass = "w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100";
 export const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";

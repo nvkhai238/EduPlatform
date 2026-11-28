@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Search, Users } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import type { Category, CourseCard, Level } from "@/lib/types";
-import { EmptyState, ErrorBox, LevelBadge, Loading, PageHeader, formatPrice, inputClass } from "@/components/common";
+import { EmptyState, ErrorBox, LevelBadge, Loading, PageHeader, inputClass } from "@/components/common";
+import { formatPrice } from "@/lib/format";
 
 const LEVELS: Level[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED"];
 

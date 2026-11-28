@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import api, { apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Role, User } from "@/lib/types";
-import { ErrorBox, Loading, PageHeader, formatDate } from "@/components/common";
+import { ErrorBox, Loading, PageHeader } from "@/components/common";
+import { formatDate } from "@/lib/format";
 
 type AdminUser = User & { _count: { enrollments: number; teachingCourses: number; articles: number } };
 

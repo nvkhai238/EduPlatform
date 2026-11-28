@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import type { ArticleCard } from "@/lib/types";
-import { EmptyState, ErrorBox, Loading, PageHeader, formatDate, inputClass } from "@/components/common";
+import { EmptyState, ErrorBox, Loading, PageHeader, inputClass } from "@/components/common";
+import { formatDate } from "@/lib/format";
 
 export default function ArticlesPage() {
   const [q, setQ] = useState("");

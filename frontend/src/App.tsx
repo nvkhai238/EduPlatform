@@ -24,6 +24,8 @@ import StudioArticles from "./pages/studio/StudioArticles";
 import ArticleEditor from "./pages/studio/ArticleEditor";
 import StudioUsers from "./pages/studio/StudioUsers";
 import StudioKnowledge from "./pages/studio/StudioKnowledge";
+import StudioOrders from "./pages/studio/StudioOrders";
+import PaymentResultPage from "./pages/payment/PaymentResultPage";
 import Layout from "./components/layout/Layout";
 import NotFound from "./pages/NotFound";
 import { GoogleOAuthProvider } from "@react-oauth/google";
@@ -55,6 +57,7 @@ function App() {
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="learn/:courseId/:lessonId?" element={<LessonPage />} />
                   <Route path="ai-assistant" element={<AIAssistantPage />} />
+                  <Route path="payment/result" element={<PaymentResultPage />} />
                 </Route>
 
                 <Route element={<ProtectedRoute roles={["TEACHER", "ADMIN"]} />}>
@@ -66,6 +69,7 @@ function App() {
                     <Route path="articles/:id" element={<ArticleEditor />} />
                     <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
                       <Route path="users" element={<StudioUsers />} />
+                      <Route path="orders" element={<StudioOrders />} />
                       <Route path="knowledge" element={<StudioKnowledge />} />
                     </Route>
                   </Route>

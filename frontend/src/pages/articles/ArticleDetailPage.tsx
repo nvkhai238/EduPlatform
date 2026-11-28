@@ -4,7 +4,8 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Article } from "@/lib/types";
-import { ErrorBox, Loading, Prose, formatDate } from "@/components/common";
+import { ErrorBox, Loading, Prose } from "@/components/common";
+import { formatDate } from "@/lib/format";
 
 export default function ArticleDetailPage() {
   const { slug } = useParams();
