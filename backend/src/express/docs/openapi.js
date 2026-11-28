@@ -19,6 +19,11 @@ const openApiDocument = {
     { name: 'Courses' },
     { name: 'Enrollments' },
     { name: 'Videos' },
+    { name: 'Curriculum' },
+    { name: 'Articles' },
+    { name: 'Progress' },
+    { name: 'Quiz' },
+    { name: 'Payments' },
   ],
   components: {
     securitySchemes: {
@@ -46,8 +51,9 @@ const openApiDocument = {
           name: { type: 'string' },
           role: {
             type: 'string',
-            enum: ['STUDENT', 'TEACHER', 'ADMIN'],
+            enum: ['STUDENT', 'TEACHER'],
           },
+          recaptchaToken: { type: 'string', description: 'Required only when RECAPTCHA_SECRET_KEY is set' },
         },
       },
       GoogleAuthRequest: {
@@ -93,14 +99,17 @@ const openApiDocument = {
         type: 'object',
         required: ['message'],
         properties: {
-          message: { type: 'string' },
+          message: { type: 'string', maxLength: 4000 },
+          courseId: { type: 'string', description: 'Optional course the learner is studying, scopes retrieval' },
+          lessonId: { type: 'string', description: 'Lesson widget: the open lesson (access is checked)' },
+          conversationId: { type: 'string', description: 'Continue a conversation; omitted starts a new one' },
         },
       },
       AiRecommendRequest: {
         type: 'object',
-        required: ['userId'],
         properties: {
-          userId: { type: 'string' },
+          interest: { type: 'string' },
+          limit: { type: 'integer', minimum: 1, maximum: 20 },
         },
       },
       CourseCreateRequest: {
@@ -529,5 +538,188 @@ const openApiDocument = {
     },
   },
 };
+
+// Endpoints added with the CMS, progress tracking and AI agent, declared compactly.
+const bearer = [{ bearerAuth: [] }];
+const idParam = (name = 'id') => ({ name, in: 'path', required: true, schema: { type: 'string' } });
+const jsonBody = (properties, required = []) => ({
+  required: true,
+  content: { 'application/json': { schema: { type: 'object', required, properties } } },
+});
+function op(tag, summary, { auth = true, params = [], body, ok = 'OK' } = {}) {
+  return {
+    tags: [tag],
+    summary,
+    ...(auth ? { security: bearer } : {}),
+    ...(params.length ? { parameters: params } : {}),
+    ...(body ? { requestBody: body } : {}),
+    responses: { 200: { description: ok } },
+  };
+}
+
+const sectionBody = jsonBody({ title: { type: 'string' }, order: { type: 'integer' } }, ['title']);
+const lessonBody = jsonBody(
+  {
+    title: { type: 'string' },
+    description: { type: 'string' },
+    content: { type: 'string', description: 'Lesson text, indexed for RAG' },
+    videoUrl: { type: 'string' },
+    duration: { type: 'integer', description: 'Minutes' },
+    position: { type: 'integer' },
+    isFree: { type: 'boolean' },
+    type: { type: 'string', enum: ['VIDEO', 'TEXT', 'QUIZ'] },
+  },
+  ['title'],
+);
+const articleBody = jsonBody(
+  {
+    title: { type: 'string' },
+    excerpt: { type: 'string' },
+    content: { type: 'string' },
+    coverImage: { type: 'string', format: 'uri' },
+    status: { type: 'string', enum: ['DRAFT', 'PUBLISHED'] },
+    categoryId: { type: 'string' },
+  },
+  ['title', 'content'],
+);
+
+Object.assign(openApiDocument.paths, {
+  '/api/courses/categories': { get: op('Courses', 'List categories', { auth: false }) },
+  '/api/courses/{id}/progress': {
+    get: op('Progress', 'Completed lessons of the current user in a course', { params: [idParam()] }),
+  },
+  '/api/courses/{id}/sections': {
+    post: op('Curriculum', 'Add a section (owner or admin)', { params: [idParam()], body: sectionBody }),
+  },
+  '/api/sections/{id}': {
+    patch: op('Curriculum', 'Update a section', { params: [idParam()], body: sectionBody }),
+    delete: op('Curriculum', 'Delete a section and its lessons', { params: [idParam()] }),
+  },
+  '/api/sections/{id}/lessons': {
+    post: op('Curriculum', 'Add a text or video-link lesson', { params: [idParam()], body: lessonBody }),
+  },
+  '/api/lessons/{id}': {
+    patch: op('Curriculum', 'Update a lesson', { params: [idParam()], body: lessonBody }),
+    delete: op('Curriculum', 'Delete a lesson', { params: [idParam()] }),
+  },
+  '/api/articles': {
+    get: op('Articles', 'List published articles (?q= search)', { auth: false }),
+    post: op('Articles', 'Create an article (teacher or admin)', { body: articleBody }),
+  },
+  '/api/articles/mine': { get: op('Articles', 'Articles of the current author, drafts included (admin: all)') },
+  '/api/articles/{idOrSlug}': {
+    get: op('Articles', 'Read a published article by id or slug (drafts: author/admin only)', {
+      auth: false,
+      params: [idParam('idOrSlug')],
+    }),
+  },
+  '/api/articles/{id}': {
+    patch: op('Articles', 'Update or publish an article', { params: [idParam()], body: articleBody }),
+    delete: op('Articles', 'Delete an article', { params: [idParam()] }),
+  },
+  '/api/progress/lessons/{lessonId}': {
+    post: op('Progress', 'Mark a lesson completed or not (enrolled students)', {
+      params: [idParam('lessonId')],
+      body: jsonBody({ completed: { type: 'boolean', default: true } }),
+    }),
+  },
+  '/api/dashboard': {
+    get: op('Progress', 'Learning stats; teachers and admins also get teaching stats'),
+  },
+  '/api/users/{id}/role': {
+    patch: op('Users', 'Change a user role (admin)', {
+      params: [idParam()],
+      body: jsonBody({ role: { type: 'string', enum: ['STUDENT', 'TEACHER', 'ADMIN'] } }, ['role']),
+    }),
+  },
+  '/api/ai/status': { get: op('AI', 'Whether an LLM is configured') },
+  '/api/ai/chat/stream': {
+    post: op('AI', 'Same as /api/ai/chat, streamed as server-sent events: conversation, tool, delta, done, error', {
+      body: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/AiChatRequest' } } } },
+      ok: 'text/event-stream',
+    }),
+  },
+  '/api/ai/conversations': {
+    get: op('AI', 'Conversations of the current user, newest first (?lessonId= for the lesson widget)'),
+    post: op('AI', 'Create an empty conversation', { body: jsonBody({ title: { type: 'string', maxLength: 120 } }) }),
+  },
+  '/api/ai/conversations/{id}': {
+    patch: op('AI', 'Rename a conversation', { params: [idParam()], body: jsonBody({ title: { type: 'string' } }, ['title']) }),
+    delete: op('AI', 'Delete a conversation and its messages', { params: [idParam()] }),
+  },
+  '/api/ai/conversations/{id}/messages': {
+    get: op('AI', 'Messages of one conversation (?limit=)', { params: [idParam()] }),
+  },
+  '/api/lessons/{id}/video-url': {
+    get: op('Videos', 'Signed 4-hour link for an uploaded video (only for viewers who may watch the lesson)', {
+      auth: false,
+      params: [idParam()],
+    }),
+  },
+  '/api/lessons/{id}/quiz': {
+    get: op('Quiz', 'Quiz questions; the answer key is only included for the course owner', { auth: false, params: [idParam()] }),
+    put: op('Quiz', 'Replace all questions (course owner or admin)', {
+      params: [idParam()],
+      body: jsonBody(
+        {
+          questions: {
+            type: 'array',
+            maxItems: 50,
+            items: {
+              type: 'object',
+              required: ['prompt', 'options', 'correctIndex'],
+              properties: {
+                prompt: { type: 'string' },
+                options: { type: 'array', minItems: 2, maxItems: 6, items: { type: 'string' } },
+                correctIndex: { type: 'integer', minimum: 0 },
+                explanation: { type: 'string', nullable: true },
+              },
+            },
+          },
+        },
+        ['questions'],
+      ),
+    }),
+  },
+  '/api/lessons/{id}/quiz/draft': {
+    post: op('Quiz', 'AI-drafted questions from the course material, not saved (course owner or admin)', { params: [idParam()] }),
+  },
+  '/api/lessons/{id}/quiz/attempts': {
+    post: op('Quiz', 'Submit answers; graded on the server, 70% passes and completes the lesson', {
+      params: [idParam()],
+      body: jsonBody({ answers: { type: 'array', items: { type: 'integer' } } }, ['answers']),
+      ok: 'Graded attempt',
+    }),
+  },
+  '/api/payments/config': { get: op('Payments', 'Whether online payment is configured', { auth: false }) },
+  '/api/payments/checkout': {
+    post: op('Payments', 'Enroll in a free course, or create a PENDING order and a signed VNPay payment URL', {
+      body: jsonBody({ courseId: { type: 'string' } }, ['courseId']),
+    }),
+  },
+  '/api/payments/vnpay/ipn': {
+    get: op('Payments', 'VNPay server-to-server callback (signature-checked, idempotent); marks the order PAID and enrolls', { auth: false }),
+  },
+  '/api/payments/orders': { get: op('Payments', 'All orders (admin, ?status=)') },
+  '/api/payments/orders/{txnRef}': {
+    get: op('Payments', 'One order by its VNPay reference (its buyer or admin)', { params: [idParam('txnRef')] }),
+  },
+  '/api/ai/learning-path': {
+    post: op('AI', 'Personalized learning path with weekly schedule', {
+      body: jsonBody({ goal: { type: 'string' }, hoursPerWeek: { type: 'number', minimum: 1, maximum: 60 } }),
+    }),
+  },
+  '/api/ai/search': {
+    post: op('AI', 'Hybrid (BM25 + embedding) search over the knowledge base', {
+      body: jsonBody({ query: { type: 'string' }, courseId: { type: 'string' } }, ['query']),
+    }),
+  },
+  '/api/ai/insights': { get: op('AI', 'Class insights for the instructor courses (teacher or admin)') },
+  '/api/ai/knowledge': { get: op('AI', 'Knowledge base statistics (admin)') },
+  '/api/ai/knowledge/reindex': { post: op('AI', 'Rebuild the knowledge base from published content (admin)') },
+});
+
+openApiDocument.paths['/api/ai/chat'].post.summary =
+  'Ask the AI agent (RAG + tools: search, progress, recommendations, learning path, class insights)';
 
 module.exports = { openApiDocument };

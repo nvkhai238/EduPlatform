@@ -1,18 +1,22 @@
-const { CourseLevel, UserRole } = require('@prisma/client');
+const { ArticleStatus, CourseLevel, LessonType, UserRole } = require('@prisma/client');
 const { z } = require('zod');
 
+const optionalUrl = z.string().trim().url().nullable().optional();
+const optionalId = z.string().trim().min(1).nullable().optional();
+
 const registerSchema = z.object({
-  email: z.string().trim().email(),
-  password: z.string().min(6),
-  name: z.string().trim().min(1),
-  role: z.nativeEnum(UserRole).optional(),
-  recaptchaToken: z.string().min(1, 'Captcha Token is required'),
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(6).max(128),
+  name: z.string().trim().min(1).max(100),
+  // ADMIN accounts are never self-registered; an admin promotes users from the Studio.
+  role: z.enum([UserRole.STUDENT, UserRole.TEACHER]).optional(),
+  recaptchaToken: z.string().optional(),
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
-  recaptchaToken: z.string().min(1, 'Captcha Token is required'),
+  recaptchaToken: z.string().optional(),
 });
 
 const googleAuthSchema = z.object({
@@ -20,37 +24,104 @@ const googleAuthSchema = z.object({
 });
 
 const aiChatSchema = z.object({
-  message: z.string().trim().min(1),
+  message: z.string().trim().min(1).max(4000),
+  courseId: z.string().trim().min(1).optional(),
+  lessonId: z.string().trim().min(1).optional(),
+  conversationId: z.string().trim().min(1).optional(),
+});
+
+const conversationSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+});
+
+const quizSchema = z.object({
+  questions: z
+    .array(
+      z
+        .object({
+          prompt: z.string().trim().min(1).max(1000),
+          options: z.array(z.string().trim().min(1).max(300)).min(2).max(6),
+          correctIndex: z.number().int().min(0),
+          explanation: z.string().trim().max(1000).nullable().optional(),
+        })
+        .refine((q) => q.correctIndex < q.options.length, {
+          message: 'correctIndex must point to an option',
+          path: ['correctIndex'],
+        }),
+    )
+    .max(50),
+});
+
+const quizAttemptSchema = z.object({
+  answers: z.array(z.number().int().min(0)).max(50),
+});
+
+const checkoutSchema = z.object({
+  courseId: z.string().trim().min(1),
 });
 
 const aiRecommendSchema = z.object({
-  userId: z.string().trim().min(1).optional(),
+  interest: z.string().trim().max(500).optional(),
   limit: z.number().int().min(1).max(20).optional(),
 });
 
 const aiSearchSchema = z.object({
-  query: z.string().trim().min(1),
-  limit: z.number().int().min(1).max(20).optional(),
+  query: z.string().trim().min(1).max(500),
+  courseId: z.string().trim().min(1).optional(),
 });
 
-const aiSummarySchema = z.object({
-  courseId: z.string().trim().min(1),
+const aiLearningPathSchema = z.object({
+  goal: z.string().trim().max(500).optional(),
+  hoursPerWeek: z.number().min(1).max(60).optional(),
 });
 
 const createCourseSchema = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1),
-  thumbnail: z.string().trim().url().optional(),
+  thumbnail: optionalUrl,
   level: z.nativeEnum(CourseLevel).optional(),
   price: z.number().nonnegative().optional(),
   isPublished: z.boolean().optional(),
-  categoryId: z.string().trim().min(1).optional(),
+  categoryId: optionalId,
 });
 
 const updateCourseSchema = createCourseSchema.partial();
 
+const sectionSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  order: z.number().int().nonnegative().optional(),
+});
+
+const lessonSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().nullable().optional(),
+  content: z.string().nullable().optional(),
+  videoUrl: z.string().trim().nullable().optional(),
+  duration: z.number().int().nonnegative().optional(),
+  position: z.number().int().nonnegative().optional(),
+  isFree: z.boolean().optional(),
+  type: z.nativeEnum(LessonType).optional(),
+});
+
+const articleSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  excerpt: z.string().trim().max(500).nullable().optional(),
+  content: z.string().min(1),
+  coverImage: optionalUrl,
+  status: z.nativeEnum(ArticleStatus).optional(),
+  categoryId: optionalId,
+});
+
 const enrollSchema = z.object({
   courseId: z.string().trim().min(1),
+});
+
+const progressSchema = z.object({
+  completed: z.boolean().default(true),
+});
+
+const roleSchema = z.object({
+  role: z.nativeEnum(UserRole),
 });
 
 module.exports = {
@@ -58,10 +129,19 @@ module.exports = {
   loginSchema,
   googleAuthSchema,
   aiChatSchema,
+  conversationSchema,
+  quizSchema,
+  quizAttemptSchema,
+  checkoutSchema,
   aiRecommendSchema,
   aiSearchSchema,
-  aiSummarySchema,
+  aiLearningPathSchema,
   createCourseSchema,
   updateCourseSchema,
+  sectionSchema,
+  lessonSchema,
+  articleSchema,
   enrollSchema,
+  progressSchema,
+  roleSchema,
 };

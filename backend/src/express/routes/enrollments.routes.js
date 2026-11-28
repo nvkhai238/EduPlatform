@@ -23,6 +23,12 @@ enrollmentsRouter.post(
       if (error instanceof Error && error.message === 'ALREADY_ENROLLED') {
         return res.status(409).json({ message: 'Already enrolled' });
       }
+      if (error instanceof Error && error.message === 'PAYMENT_REQUIRED') {
+        return res.status(402).json({ message: 'This course must be purchased first' });
+      }
+      if (error instanceof Error && error.message === 'COURSE_NOT_FOUND') {
+        return res.status(404).json({ message: 'Course not found' });
+      }
       return next(error);
     }
   },

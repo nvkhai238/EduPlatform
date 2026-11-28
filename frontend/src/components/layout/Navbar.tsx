@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { BookOpen, Bot, ChevronDown, LogOut, Menu, Settings, Sparkles, User, X } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { BookOpen, Bot, ChevronDown, LogOut, Menu, Sparkles, User, X } from "lucide-react";
+import { clearAuth, isStaff, useAuth } from "@/lib/auth";
 
-const AUTH_TOKEN_KEY = "access_token";
-const USER_KEY = "user";
+const NAV_LINKS = [
+  { to: "/", label: "Home" },
+  { to: "/courses", label: "Courses" },
+  { to: "/articles", label: "Articles" },
+  { to: "/dashboard", label: "Dashboard" },
+  { to: "/ai-assistant", label: "AI Tutor" },
+];
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(localStorage.getItem(AUTH_TOKEN_KEY)));
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const user = useAuth();
+  const isAuthenticated = Boolean(user);
+  const staff = isStaff(user?.role);
+  const links = staff ? [...NAV_LINKS, { to: "/studio", label: "Studio" }] : NAV_LINKS;
 
   useEffect(() => {
-    const syncAuth = () => {
-      setIsAuthenticated(Boolean(localStorage.getItem(AUTH_TOKEN_KEY)));
-    };
-
     const handleClickOutside = (event: MouseEvent) => {
       if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
         setIsAccountOpen(false);
@@ -29,12 +34,10 @@ export default function Navbar() {
       }
     };
 
-    window.addEventListener("auth-changed", syncAuth as EventListener);
     window.addEventListener("click", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.removeEventListener("auth-changed", syncAuth as EventListener);
       window.removeEventListener("click", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -43,16 +46,13 @@ export default function Navbar() {
   const closeMobileMenu = () => setIsMenuOpen(false);
 
   const handleLogout = () => {
-    localStorage.removeItem(AUTH_TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    window.dispatchEvent(new Event("auth-changed"));
+    clearAuth();
     setIsAccountOpen(false);
     closeMobileMenu();
     navigate("/login");
   };
 
-  const user = localStorage.getItem(USER_KEY);
-  const userName = user ? (JSON.parse(user) as { name?: string; fullName?: string }).name || (JSON.parse(user) as { name?: string; fullName?: string }).fullName || "Account" : "Account";
+  const userName = user?.name || "Account";
 
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
@@ -68,18 +68,11 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-7 md:flex">
-          <Link to="/" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-            Home
-          </Link>
-          <Link to="/courses" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-            Courses
-          </Link>
-          <Link to="/dashboard" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-            Dashboard
-          </Link>
-          <Link to="/ai-assistant" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-            AI Assistant
-          </Link>
+          {links.map((link) => (
+            <NavLink key={link.to} to={link.to} end={link.to === "/"} className={({ isActive }) => `text-sm font-medium ${isActive ? "text-slate-900" : "text-slate-600 hover:text-slate-900"}`}>
+              {link.label}
+            </NavLink>
+          ))}
           <div className="h-6 w-px bg-slate-200" />
 
           {isAuthenticated ? (
@@ -97,23 +90,24 @@ export default function Navbar() {
                   <div className="px-3 py-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Signed in as</p>
                     <p className="mt-1 truncate text-sm font-semibold text-slate-900">{userName}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {user?.email} - {user?.role.toLowerCase()}
+                    </p>
                   </div>
                   <div className="my-2 h-px bg-slate-200" />
                   <Link to="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
                     <User className="h-4 w-4" />
                     Dashboard
                   </Link>
-                  <Link to="/courses" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
-                    <Sparkles className="h-4 w-4" />
-                    My Courses
-                  </Link>
+                  {staff && (
+                    <Link to="/studio" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
+                      <Sparkles className="h-4 w-4" />
+                      Studio
+                    </Link>
+                  )}
                   <Link to="/ai-assistant" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
                     <Bot className="h-4 w-4" />
                     AI Assistant
-                  </Link>
-                  <Link to="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" onClick={() => setIsAccountOpen(false)} role="menuitem">
-                    <Settings className="h-4 w-4" />
-                    Settings
                   </Link>
                   <button type="button" className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50" onClick={handleLogout} role="menuitem">
                     <LogOut className="h-4 w-4" />
@@ -144,18 +138,11 @@ export default function Navbar() {
       {isMenuOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-4 shadow-sm md:hidden sm:px-6">
           <div className="mx-auto flex max-w-7xl flex-col gap-2">
-            <Link to="/" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
-              Home
-            </Link>
-            <Link to="/courses" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
-              Courses
-            </Link>
-            <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
-              Dashboard
-            </Link>
-            <Link to="/ai-assistant" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
-              AI Assistant
-            </Link>
+            {links.map((link) => (
+              <Link key={link.to} to={link.to} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
+                {link.label}
+              </Link>
+            ))}
             <div className="my-2 h-px bg-slate-200" />
 
             {isAuthenticated ? (
@@ -164,15 +151,6 @@ export default function Navbar() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Signed in</p>
                   <p className="mt-1 text-sm font-semibold text-slate-900">{userName}</p>
                 </div>
-                <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
-                  Dashboard
-                </Link>
-                <Link to="/courses" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
-                  My Courses
-                </Link>
-                <Link to="/ai-assistant" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100" onClick={closeMobileMenu}>
-                  AI Assistant
-                </Link>
                 <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-red-50" onClick={handleLogout}>
                   Sign out
                 </button>

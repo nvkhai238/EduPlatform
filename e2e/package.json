@@ -1,0 +1,12 @@
+{
+  "name": "eduplatform-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

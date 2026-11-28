@@ -1,8 +1,10 @@
 import { useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LogIn } from "lucide-react";
-import { useGoogleLogin } from "@react-oauth/google";
-import api from "@/lib/api";
+import api, { apiError } from "@/lib/api";
+import { homeFor, setAuth } from "@/lib/auth";
+import type { User } from "@/lib/types";
+import GoogleButton, { GOOGLE_ENABLED, RECAPTCHA_SITE_KEY } from "@/components/auth/GoogleButton";
 import logoImg from "@/assets/logo_tran.png";
 import ReCAPTCHA from "react-google-recaptcha";
 
@@ -16,29 +18,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleGoogleAuth = useGoogleLogin({
-    onSuccess: async (codeResponse) => {
-      try {
-        console.log("google access_token", codeResponse.access_token?.slice(0, 20), codeResponse.access_token?.length);
-        const response = await api.post("/auth/google", {
-          token: codeResponse.access_token,
-        });
-
-        localStorage.setItem("access_token", response.data.access_token);
-        localStorage.setItem("user", JSON.stringify(response.data.user));
-        window.dispatchEvent(new Event("auth-changed"));
-        navigate("/dashboard");
-      } catch (err: any) {
-        const message = err?.response?.data?.message || "Google login failed";
-        console.log("google auth error", err?.response?.status, err?.response?.data, err);
-        setError(Array.isArray(message) ? message[0] : message);
-      }
-    },
-    onError: () => {
-      setError("Google login failed");
-    },
-    flow: "implicit",
-  });
+  const location = useLocation();
+  const finish = (token: string, user: User) => {
+    setAuth(token, user);
+    const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname;
+    navigate(from && from !== "/login" ? from : homeFor(user), { replace: true });
+  };
 
   const handleSignin = async () => {
     try {
@@ -51,22 +36,18 @@ export default function LoginPage() {
         return;
       }
 
-      if (!recaptchaToken) {
-        setError("Vui long xac nhan reCAPTCHA");
+      if (RECAPTCHA_SITE_KEY && !recaptchaToken) {
+        setError("Please confirm the reCAPTCHA.");
         return;
       }
 
       setError(null);
       setLoading(true);
 
-      const response = await api.post("/auth/login", { email, password });
-      localStorage.setItem("access_token", response.data.access_token);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
-      window.dispatchEvent(new Event("auth-changed"));
-      navigate("/dashboard");
-    } catch (err: any) {
-      const message = err?.response?.data?.message || "Wrong email or password";
-      setError(Array.isArray(message) ? message[0] : message);
+      const response = await api.post("/auth/login", { email, password, recaptchaToken: recaptchaToken || undefined });
+      finish(response.data.access_token, response.data.user);
+    } catch (err) {
+      setError(apiError(err, "Wrong email or password"));
       recaptchaRef.current?.reset();
       setRecaptchaToken(null);
     } finally {
@@ -85,7 +66,13 @@ export default function LoginPage() {
 
         {error && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-        <div className="space-y-4">
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSignin();
+          }}
+        >
           <div>
             <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-700">
               Email
@@ -105,24 +92,24 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="flex justify-center py-1">
-            <ReCAPTCHA
-              ref={recaptchaRef}
-              sitekey="6LdgfrwsAAAAALmJXV3XZrG1VXllHDNboira-Ynz"
-              onChange={(token) => {
-                setRecaptchaToken(token);
-              }}
-            />
-          </div>
+          {RECAPTCHA_SITE_KEY && (
+            <div className="flex justify-center py-1">
+              <ReCAPTCHA ref={recaptchaRef} sitekey={RECAPTCHA_SITE_KEY} onChange={(token) => setRecaptchaToken(token)} />
+            </div>
+          )}
 
-          <button type="button" className="btn-primary w-full gap-2 py-3" onClick={handleSignin}>
+          <button type="submit" className="btn-primary w-full gap-2 py-3" disabled={loading}>
             <LogIn className="h-4 w-4" />
-            Sign In
+            {loading ? "Signing in..." : "Sign In"}
           </button>
 
-          <button type="button" className="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400" onClick={() => handleGoogleAuth()}>
-            Continue with Google
-          </button>
+          {GOOGLE_ENABLED && <GoogleButton label="Continue with Google" onSuccess={finish} onError={setError} />}
+
+          {import.meta.env.DEV && (
+            <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+              Demo accounts (after <code>npm run seed</code>): student@edu.dev / Student@123, teacher@edu.dev / Teacher@123, admin@edu.dev / Admin@123
+            </p>
+          )}
 
           <p className="text-center text-sm text-slate-600">
             No account yet?{" "}
@@ -130,7 +117,7 @@ export default function LoginPage() {
               Create one for free
             </Link>
           </p>
-        </div>
+        </form>
       </section>
 
       <section className="order-1 rounded-3xl border border-blue-200/70 bg-gradient-to-br from-sky-500 to-blue-700 p-6 text-white shadow-[0_20px_55px_-25px_rgba(3,105,161,0.9)] sm:p-8 lg:order-2">

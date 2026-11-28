@@ -2,8 +2,10 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ReCAPTCHA from "react-google-recaptcha";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
-import { useGoogleLogin } from "@react-oauth/google";
-import api from "@/lib/api";
+import api, { apiError } from "@/lib/api";
+import { homeFor, setAuth } from "@/lib/auth";
+import type { User } from "@/lib/types";
+import GoogleButton, { GOOGLE_ENABLED, RECAPTCHA_SITE_KEY } from "@/components/auth/GoogleButton";
 import logoImg from "@/assets/logo_tran.png";
 
 type RegisterRole = "STUDENT" | "TEACHER";
@@ -33,27 +35,10 @@ function RegisterPage() {
     });
   };
 
-  const handleGoogleAuth = useGoogleLogin({
-    onSuccess: async (codeResponse) => {
-      try {
-        const response = await api.post("/auth/google", {
-          token: codeResponse.access_token,
-        });
-        localStorage.setItem("access_token", response.data.access_token);
-        localStorage.setItem("user", JSON.stringify(response.data.user));
-        window.dispatchEvent(new Event("auth-changed"));
-        navigate("/dashboard");
-      } catch (err: any) {
-        const message = err?.response?.data?.message || "Google register/login failed";
-        console.log("google auth error", err?.response?.status, err?.response?.data, err);
-        setError(Array.isArray(message) ? message[0] : message);
-      }
-    },
-    onError: () => {
-      setError("Google register/login failed");
-    },
-    flow: "implicit",
-  });
+  const finish = (token: string, user: User) => {
+    setAuth(token, user);
+    navigate(homeFor(user), { replace: true });
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -62,23 +47,23 @@ function RegisterPage() {
       return;
     }
 
-    if (!recaptchaToken) {
-      setError("Vui long xac nhan reCAPTCHA");
+    if (RECAPTCHA_SITE_KEY && !recaptchaToken) {
+      setError("Please confirm the reCAPTCHA.");
       return;
     }
 
     if (!formData.fullName || !formData.email || !formData.password) {
-      setError("Vui long nhap day du thong tin");
+      setError("Please fill in all fields.");
       return;
     }
 
     if (formData.password.length < 6) {
-      setError("Mat khau phai co it nhat 6 ky tu");
+      setError("Password must be at least 6 characters.");
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setError("Xac nhan mat khau khong khop");
+      setError("Passwords do not match.");
       return;
     }
 
@@ -91,16 +76,12 @@ function RegisterPage() {
         password: formData.password,
         name: formData.fullName,
         role: formData.role,
-        recaptchaToken,
+        recaptchaToken: recaptchaToken || undefined,
       });
 
-      localStorage.setItem("access_token", response.data.access_token);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
-      window.dispatchEvent(new Event("auth-changed"));
-      navigate("/dashboard");
-    } catch (err: any) {
-      const message = err?.response?.data?.message || "Dang ky that bai";
-      setError(Array.isArray(message) ? message[0] : message);
+      finish(response.data.access_token, response.data.user);
+    } catch (err) {
+      setError(apiError(err, "Registration failed"));
       recaptchaRef.current?.reset();
       setRecaptchaToken(null);
     } finally {
@@ -190,24 +171,18 @@ function RegisterPage() {
             </div>
           </div>
 
-          <div className="flex justify-center py-1">
-            <ReCAPTCHA
-              ref={recaptchaRef}
-              sitekey="6LdgfrwsAAAAALmJXV3XZrG1VXllHDNboira-Ynz"
-              onChange={(token) => {
-                setRecaptchaToken(token);
-              }}
-            />
-          </div>
+          {RECAPTCHA_SITE_KEY && (
+            <div className="flex justify-center py-1">
+              <ReCAPTCHA ref={recaptchaRef} sitekey={RECAPTCHA_SITE_KEY} onChange={(token) => setRecaptchaToken(token)} />
+            </div>
+          )}
 
           <button type="submit" className="btn-primary w-full gap-2 py-3" disabled={loading}>
             <UserPlus className="h-4 w-4" />
             {loading ? "Signing up..." : "Sign Up"}
           </button>
 
-          <button type="button" className="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400" onClick={() => handleGoogleAuth()}>
-            Register with Google
-          </button>
+          {GOOGLE_ENABLED && <GoogleButton label="Register with Google" onSuccess={finish} onError={setError} />}
 
           <p className="text-center text-sm text-slate-600">
             Already have an account?{" "}

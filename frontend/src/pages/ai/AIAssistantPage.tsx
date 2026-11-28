@@ -1,268 +1,243 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Bot, Compass, Loader2, Search, Sparkles } from "lucide-react";
-import { Link } from "react-router-dom";
-import api from "@/lib/api";
+import { FormEvent, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Check, Map as MapIcon, MessageSquare, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import api, { apiError } from "@/lib/api";
+import { isStaff, useAuth } from "@/lib/auth";
+import type { Conversation, Dashboard, LearningPath } from "@/lib/types";
+import { PageHeader, inputClass, labelClass } from "@/components/common";
+import TutorChat, { PathView } from "@/components/ai/TutorChat";
 
-type ChatHistoryItem = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  createdAt: string;
-};
+const STUDENT_PROMPTS = ["Lập lộ trình học backend với 6 giờ mỗi tuần", "Explain the difference between INNER JOIN and LEFT JOIN", "Tìm kiếm nhị phân hoạt động như thế nào?", "What should I study next?"];
+const STAFF_PROMPTS = ["Create a 5-question quiz about useEffect", "Which lessons are my students struggling with?", "Draft a lesson outline on JWT authentication", "Suggest a rubric for a REST API mini project"];
 
-type Recommendation = {
-  id: string;
-  title: string;
-  description: string;
-  level: string;
-  score: number;
-  reason: string;
-};
+function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation; active: boolean; onSelect: () => void; onDeleted: () => void }) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(c.title);
 
-type LearningStep = {
-  type: string;
-  title: string;
-  status: string;
-  target: string;
-};
+  const rename = useMutation({
+    mutationFn: () => api.patch(`/ai/conversations/${c.id}`, { title: title.trim() }),
+    onSuccess: () => {
+      setEditing(false);
+      queryClient.invalidateQueries({ queryKey: ["ai-conversations"] });
+    },
+    onError: (err) => toast.error(apiError(err)),
+  });
+
+  const remove = useMutation({
+    mutationFn: () => api.delete(`/ai/conversations/${c.id}`),
+    onSuccess: () => {
+      onDeleted();
+      queryClient.invalidateQueries({ queryKey: ["ai-conversations"] });
+    },
+    onError: (err) => toast.error(apiError(err)),
+  });
+
+  if (editing) {
+    const submit = (e: FormEvent) => {
+      e.preventDefault();
+      if (title.trim()) rename.mutate();
+    };
+    return (
+      <li>
+        <form onSubmit={submit} className="flex items-center gap-1 rounded-xl bg-white p-1">
+          <label htmlFor={`rename-${c.id}`} className="sr-only">
+            Conversation title
+          </label>
+          <input id={`rename-${c.id}`} autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1 text-sm" />
+          <button type="submit" className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50" aria-label="Save title" disabled={rename.isPending}>
+            <Check className="h-4 w-4" />
+          </button>
+          <button type="button" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Cancel rename" onClick={() => setEditing(false)}>
+            <X className="h-4 w-4" />
+          </button>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li className={`group flex items-center gap-1 rounded-xl ${active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>
+      <button type="button" onClick={onSelect} aria-current={active ? "true" : undefined} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-sm">
+        <MessageSquare className="h-4 w-4 shrink-0 opacity-70" />
+        <span className="truncate">{c.title}</span>
+      </button>
+      <button type="button" className={`rounded-lg p-1.5 ${active ? "hover:bg-slate-700" : "hover:bg-white"}`} aria-label={`Rename ${c.title}`} onClick={() => setEditing(true)}>
+        <Pencil className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" className={`mr-1 rounded-lg p-1.5 ${active ? "hover:bg-slate-700" : "text-red-600 hover:bg-white"}`} aria-label={`Delete ${c.title}`} onClick={() => window.confirm(`Delete "${c.title}"?`) && remove.mutate()} disabled={remove.isPending}>
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </li>
+  );
+}
 
 export default function AIAssistantPage() {
-  const [message, setMessage] = useState("");
-  const [chatLoading, setChatLoading] = useState(false);
-  const [historyLoading, setHistoryLoading] = useState(true);
-  const [history, setHistory] = useState<ChatHistoryItem[]>([]);
-  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
-  const [learningPath, setLearningPath] = useState<LearningStep[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<Recommendation[]>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [courseSummary, setCourseSummary] = useState<{ title: string; summary: string; suggestedNotes: string[] } | null>(null);
-  const [summaryLoadingId, setSummaryLoadingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const user = useAuth();
+  const staff = isStaff(user?.role);
+  const [params] = useSearchParams();
+  const [courseId, setCourseId] = useState(params.get("courseId") || "");
+  // undefined until the list loads, then the latest conversation; null is a new, unsaved chat.
+  const [activeId, setActiveId] = useState<string | null | undefined>(params.get("q") ? null : undefined);
+  const [showList, setShowList] = useState(false);
+  const [goal, setGoal] = useState("");
+  const [hours, setHours] = useState(5);
 
-  const hasHistory = history.length > 0;
+  const status = useQuery({ queryKey: ["ai-status"], queryFn: async () => (await api.get<{ llm: boolean; model: string | null }>("/ai/status")).data });
+  const conversations = useQuery({ queryKey: ["ai-conversations", "all"], queryFn: async () => (await api.get<Conversation[]>("/ai/conversations")).data });
+  const dashboard = useQuery({ queryKey: ["dashboard"], queryFn: async () => (await api.get<Dashboard>("/dashboard")).data });
 
   useEffect(() => {
-    const bootstrap = async () => {
-      setError(null);
-      setHistoryLoading(true);
+    if (activeId === undefined && conversations.data) setActiveId(conversations.data[0]?.id ?? null);
+  }, [activeId, conversations.data]);
 
-      try {
-        const [historyRes, recommendRes, pathRes] = await Promise.all([api.get("/ai/history?limit=20"), api.post("/ai/recommend", { limit: 6 }), api.get("/ai/learning-path")]);
+  const scopeOptions = [...(dashboard.data?.learning.courses.map((c) => ({ id: c.courseId, title: c.title })) || []), ...(dashboard.data?.teaching?.courses.map((c) => ({ id: c.courseId, title: c.title })) || [])].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
 
-        setHistory(historyRes.data.history || []);
-        setRecommendations(recommendRes.data.recommendations || []);
-        setLearningPath(pathRes.data.steps || []);
-      } catch {
-        setError("Khong the tai du lieu AI. Vui long thu lai sau.");
-      } finally {
-        setHistoryLoading(false);
-      }
-    };
+  const plan = useMutation({
+    mutationFn: async () => (await api.post<LearningPath>("/ai/learning-path", { goal: goal.trim() || undefined, hoursPerWeek: hours })).data,
+    onError: (err) => toast.error(apiError(err)),
+  });
 
-    bootstrap();
-  }, []);
+  const recommendations = useQuery({
+    queryKey: ["ai-recommend"],
+    queryFn: async () => (await api.post<{ recommendations: { id: string; title: string; level: "BEGINNER"; reason: string }[] }>("/ai/recommend", { limit: 4 })).data.recommendations,
+    enabled: !staff,
+  });
 
-  const sortedHistory = useMemo(() => [...history].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()), [history]);
-
-  const handleChat = async (e: FormEvent) => {
-    e.preventDefault();
-
-    const trimmed = message.trim();
-    if (!trimmed || chatLoading) {
-      return;
-    }
-
-    setChatLoading(true);
-    setError(null);
-
-    try {
-      const response = await api.post("/ai/chat", { message: trimmed });
-      setHistory(response.data.history || []);
-      setMessage("");
-    } catch {
-      setError("Gui tin nhan that bai. Vui long thu lai.");
-    } finally {
-      setChatLoading(false);
-    }
-  };
-
-  const handleSearch = async (e: FormEvent) => {
-    e.preventDefault();
-
-    const query = searchQuery.trim();
-    if (!query || searchLoading) {
-      return;
-    }
-
-    setSearchLoading(true);
-    setError(null);
-
-    try {
-      const response = await api.post("/ai/search", { query, limit: 8 });
-      setSearchResults(response.data.results || []);
-    } catch {
-      setError("Khong tim kiem duoc luc nay. Vui long thu lai.");
-    } finally {
-      setSearchLoading(false);
-    }
-  };
-
-  const handleSummarize = async (courseId: string) => {
-    if (!courseId || summaryLoadingId) {
-      return;
-    }
-
-    setSummaryLoadingId(courseId);
-    setCourseSummary(null);
-    setError(null);
-
-    try {
-      const response = await api.post("/ai/summarize", { courseId });
-      setCourseSummary(response.data);
-    } catch {
-      setError("Khong tom tat duoc khoa hoc nay.");
-    } finally {
-      setSummaryLoadingId(null);
-    }
-  };
+  const list = conversations.data || [];
+  const active = list.find((c) => c.id === activeId);
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-slate-200 bg-white px-6 py-8 shadow-sm sm:px-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">AI Integration - Phase 2</p>
-            <h1 className="mt-2 text-3xl font-extrabold text-slate-900 sm:text-4xl">AI Learning Assistant</h1>
-            <p className="mt-2 max-w-3xl text-sm text-slate-600">Chat theo context khoa hoc, goi y khoa hoc, semantic search, tom tat bai hoc va lo trinh hoc ca nhan hoa.</p>
-          </div>
-          <Link to="/courses" className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:text-slate-900">
-            <Compass className="h-4 w-4" />
-            Browse Courses
-          </Link>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="AI agent - LLM + RAG"
+        title="AI Learning Tutor"
+        description={staff ? "Teaching support: quizzes and lesson outlines grounded in your course content, plus class insights." : "Ask academic questions answered from your course materials, get a personalized learning path, and track your next steps."}
+        actions={
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${status.data?.llm ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+            <span className={`h-2 w-2 rounded-full ${status.data?.llm ? "bg-emerald-500" : "bg-amber-500"}`} />
+            {status.data?.llm ? `LLM: ${status.data.model}` : "Offline mode (retrieval only)"}
+          </span>
+        }
+      />
 
-      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <article className="card space-y-4">
-          <div className="flex items-center gap-2">
-            <Bot className="h-5 w-5 text-blue-700" />
-            <h2 className="text-lg font-bold text-slate-900">Context-aware Chatbot</h2>
-          </div>
-
-          <div className="max-h-80 space-y-2 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3">
-            {historyLoading ? (
-              <div className="flex items-center gap-2 text-sm text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Loading chat history...
-              </div>
-            ) : hasHistory ? (
-              sortedHistory.map((item) => (
-                <div key={item.id} className={`rounded-xl px-3 py-2 text-sm ${item.role === "assistant" ? "bg-white text-slate-700" : "ml-auto max-w-[90%] bg-blue-600 text-white"}`}>
-                  {item.content}
-                </div>
-              ))
-            ) : (
-              <p className="text-sm text-slate-500">Hay bat dau bang mot cau hoi ve khoa hoc ban dang hoc.</p>
-            )}
-          </div>
-
-          <form onSubmit={handleChat} className="flex gap-2">
-            <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Vi du: Goi y cach hoc React hieu qua trong 7 ngay" className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400" />
-            <button type="submit" className="btn-primary min-w-[110px]" disabled={chatLoading}>
-              {chatLoading ? "Sending..." : "Send"}
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start xl:grid-cols-[240px_minmax(0,1fr)_300px]">
+        <nav aria-label="Conversations" className="space-y-2 lg:sticky lg:top-24">
+          <div className="flex gap-2">
+            <button type="button" className="btn-primary flex-1 gap-2" onClick={() => setActiveId(null)}>
+              <Plus className="h-4 w-4" />
+              New chat
             </button>
-          </form>
-        </article>
-
-        <article className="card space-y-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-cyan-700" />
-            <h2 className="text-lg font-bold text-slate-900">Smart Recommendations</h2>
-          </div>
-
-          <ul className="space-y-2">
-            {recommendations.length ? (
-              recommendations.map((course) => (
-                <li key={course.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">{course.title}</p>
-                      <p className="mt-1 text-xs text-slate-600">{course.reason}</p>
-                    </div>
-                    <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">{course.score.toFixed(1)}</span>
-                  </div>
-                  <button type="button" onClick={() => handleSummarize(course.id)} className="mt-2 text-xs font-semibold text-blue-700 hover:text-blue-900">
-                    {summaryLoadingId === course.id ? "Summarizing..." : "Summarize this course"}
-                  </button>
-                </li>
-              ))
-            ) : (
-              <li className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500">Chua co goi y. Hay enroll khoa hoc de ca nhan hoa tot hon.</li>
-            )}
-          </ul>
-        </article>
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <article className="card space-y-4">
-          <div className="flex items-center gap-2">
-            <Search className="h-5 w-5 text-indigo-700" />
-            <h2 className="text-lg font-bold text-slate-900">Semantic Search</h2>
-          </div>
-
-          <form onSubmit={handleSearch} className="flex gap-2">
-            <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Vi du: backend api, prisma, react state" className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400" />
-            <button type="submit" className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-black" disabled={searchLoading}>
-              {searchLoading ? "Searching..." : "Search"}
+            <button type="button" className="btn-secondary lg:hidden" aria-expanded={showList} aria-controls="conversation-list" onClick={() => setShowList((s) => !s)}>
+              History ({list.length})
             </button>
-          </form>
-
-          <ul className="space-y-2">
-            {searchResults.map((item) => (
-              <li key={item.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                <p className="mt-1 text-xs text-slate-600">Score: {item.score}</p>
-              </li>
+          </div>
+          <ul id="conversation-list" className={`${showList ? "block" : "hidden"} max-h-[60vh] space-y-1 overflow-y-auto lg:block`}>
+            {list.map((c) => (
+              <ConversationItem
+                key={c.id}
+                c={c}
+                active={c.id === activeId}
+                onSelect={() => {
+                  setActiveId(c.id);
+                  setShowList(false);
+                }}
+                onDeleted={() => c.id === activeId && setActiveId(null)}
+              />
             ))}
-            {!searchResults.length && <li className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500">Nhap tu khoa de tim khoa hoc lien quan.</li>}
+            {!list.length && !conversations.isLoading && <li className="px-3 py-2 text-sm text-slate-500">No conversations yet.</li>}
           </ul>
-        </article>
+        </nav>
 
-        <article className="card space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">Personalized Learning Path</h2>
+        <section className="card flex flex-col gap-4" aria-label="Chat with the AI tutor">
+          <div className="flex flex-wrap items-end gap-3">
+            <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">{active?.title || "New conversation"}</h2>
+            <div className="min-w-[200px]">
+              <label htmlFor="scope" className={labelClass}>
+                Focus course
+              </label>
+              <select id="scope" value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputClass}>
+                <option value="">All platform content</option>
+                {courseId && !scopeOptions.some((o) => o.id === courseId) && <option value={courseId}>Current course</option>}
+                {scopeOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-          <ul className="space-y-2">
-            {learningPath.length ? (
-              learningPath.map((step, index) => (
-                <li key={`${step.title}-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <p className="text-sm font-semibold text-slate-900">{step.title}</p>
-                  <p className="mt-1 text-xs text-slate-600">{step.target}</p>
-                  <span className="mt-2 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">{step.status}</span>
-                </li>
-              ))
-            ) : (
-              <li className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500">Learning path se hien thi sau khi co du lieu hoc tap.</li>
-            )}
-          </ul>
-        </article>
-      </section>
-
-      {courseSummary && (
-        <section className="card">
-          <h2 className="text-lg font-bold text-slate-900">Course Summary: {courseSummary.title}</h2>
-          <p className="mt-3 text-sm text-slate-700">{courseSummary.summary}</p>
-          {courseSummary.suggestedNotes.length > 0 && (
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
-              {courseSummary.suggestedNotes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
+          {activeId !== undefined && (
+            <TutorChat
+              conversationId={activeId}
+              onConversationChange={setActiveId}
+              courseId={courseId || undefined}
+              prompts={staff ? STAFF_PROMPTS : STUDENT_PROMPTS}
+              emptyText="Ask anything about your courses. Answers cite the lessons they come from."
+              initialMessage={params.get("q") || ""}
+            />
           )}
         </section>
-      )}
+
+        <aside className="space-y-6 lg:col-span-2 xl:col-span-1">
+          <section className="card space-y-4">
+            <div className="flex items-center gap-2">
+              <MapIcon className="h-5 w-5 text-blue-700" />
+              <h2 className="text-lg font-bold text-slate-900">Learning path planner</h2>
+            </div>
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                plan.mutate();
+              }}
+            >
+              <div>
+                <label htmlFor="goal" className={labelClass}>
+                  Your goal
+                </label>
+                <input id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="e.g. become a backend developer" className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="hours" className={labelClass}>
+                  Hours per week: {hours}
+                </label>
+                <input id="hours" type="range" min={1} max={30} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="w-full accent-blue-600" />
+              </div>
+              <button type="submit" className="btn-primary w-full" disabled={plan.isPending}>
+                {plan.isPending ? "Planning..." : "Generate my path"}
+              </button>
+            </form>
+            {plan.data && <PathView path={plan.data} />}
+          </section>
+
+          {!staff && (
+            <section className="card space-y-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-cyan-700" />
+                <h2 className="text-lg font-bold text-slate-900">Recommended for you</h2>
+              </div>
+              {recommendations.data?.length ? (
+                <ul className="space-y-2">
+                  {recommendations.data.map((c) => (
+                    <li key={c.id}>
+                      <Link to={`/courses/${c.id}`} className="block rounded-xl border border-slate-200 p-3 hover:border-blue-300">
+                        <p className="text-sm font-semibold text-slate-900">{c.title}</p>
+                        <p className="mt-1 text-xs text-slate-500">{c.reason}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-slate-500">{recommendations.isLoading ? "Loading..." : "You are enrolled in every course."}</p>
+              )}
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
