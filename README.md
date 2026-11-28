@@ -6,10 +6,14 @@ An online learning platform with a CMS for courses and articles, role-based acce
 
 - **CMS**: instructors publish, edit and manage courses (sections, text and video lessons, free previews, draft/publish) and articles (draft/publish, slugs, categories).
 - **Auth and roles**: JWT authentication, bcrypt passwords, optional Google sign-in and reCAPTCHA. Roles `STUDENT`, `TEACHER`, `ADMIN` are checked on every request against the database, so a demoted user loses access immediately. Teachers manage only their own content; admins manage everything and assign roles.
-- **Learning**: enrollment, lesson player (text, YouTube or uploaded video), lesson completion, course progress, learning streak, dashboard.
-- **Admin interface**: responsive Studio built with TailwindCSS (overview with class insights, course editor, article editor, users and roles, AI knowledge base).
+- **Learning**: enrollment, lesson player (text, YouTube or uploaded video), multiple-choice quizzes graded on the server (70% passes and completes the lesson), lesson completion, course progress, learning streak, dashboard.
+- **Payments**: paid courses (prices in VND) are bought through VNPay. The order becomes PAID only from VNPay's signed server-to-server IPN, which is idempotent; enrollment follows in the same transaction.
+- **Content protection**: one access rule (`backend/src/express/lib/access.js`) decides who may read a lesson. It guards course detail, quizzes (the answer key never reaches learners), uploaded videos (signed 4-hour links, the stream refuses anything else) and AI retrieval.
+- **Admin interface**: responsive Studio built with TailwindCSS (overview with class insights, course editor with quiz editor and AI quiz drafts, article editor, users and roles, orders, AI knowledge base).
 - **AI tutor agent**:
-  - RAG over published lessons, course outlines and articles; hybrid retrieval (BM25 + embeddings), answers cite their sources as `[n]` links.
+  - Answers stream token by token (server-sent events) with a Stop button; partial answers are kept.
+  - Several conversations per user (rename, delete), plus a chat widget inside every lesson that knows the open lesson.
+  - RAG over published lessons, course outlines and articles; hybrid retrieval inside PostgreSQL (pgvector + full-text, re-scored with BM25), filtered so paid lesson text is only used for learners who bought the course. Answers cite their sources as `[n]` links.
   - Tool-calling agent: `search_knowledge`, `get_learning_status`, `recommend_courses`, `build_learning_path`, and for instructors `get_class_insights`.
   - Personalized learning paths: unfinished courses first, then goal-relevant courses ordered by level, scheduled into weeks from the learner's hours per week.
   - Teaching support: quiz drafts grounded in lesson content, lesson outlines, struggling-lesson insights.
@@ -22,15 +26,19 @@ An online learning platform with a CMS for courses and articles, role-based acce
 ```mermaid
 flowchart LR
     U[Browser<br/>React + Vite + Tailwind] -->|REST + JWT| API[Express API]
-    API --> DB[(PostgreSQL<br/>via Prisma)]
+    U -->|SSE chat stream| API
+    API --> DB[(PostgreSQL + pgvector<br/>via Prisma)]
+    API --> AP[access policy]
     API --> AG[AI agent]
-    AG -->|retrieve| KB[(knowledge_chunks<br/>text + embedding)]
-    AG -->|chat + tools| LLM[OpenAI-compatible LLM]
+    AG -->|retrieve, filtered by access| KB[(knowledge_chunks<br/>tsvector + vector)]
+    AG -->|chat + tools, streamed| LLM[OpenAI-compatible LLM]
     CMS[CMS writes<br/>courses, lessons, articles] -->|re-index in background| KB
     API --- CMS
+    U -->|redirect to pay| VN[VNPay]
+    VN -->|signed IPN| API
 
     classDef grey fill:#f1f5f9,stroke:#475569,color:#0f172a;
-    class U,API,DB,AG,KB,LLM,CMS grey;
+    class U,API,DB,AP,AG,KB,LLM,CMS,VN grey;
 ```
 
 How a chat message is answered:
@@ -41,14 +49,33 @@ sequenceDiagram
     participant A as Agent
     participant L as LLM
     participant T as Tools
-    S->>A: question (+ optional course focus)
-    A->>L: system prompt, last 10 messages, tool list
+    S->>A: POST /api/ai/chat/stream (question, conversation, optional course or lesson)
+    A-->>S: event: conversation
+    A->>L: system prompt (+ open lesson text), last 10 messages, tool list
     L-->>A: call search_knowledge("...")
-    A->>T: hybrid BM25 + vector search
+    A-->>S: event: tool
+    A->>T: full-text + vector search, only chunks the student may read
     T-->>A: top passages, numbered [1..n]
     A->>L: tool results
-    L-->>A: grounded answer citing [n]
-    A-->>S: answer, sources, tools used (saved to chat history)
+    L-->>A: grounded answer citing [n], token by token
+    A-->>S: event: delta (many)
+    A-->>S: event: done (sources, tools; saved to the conversation)
+```
+
+How a paid course is bought:
+
+```mermaid
+sequenceDiagram
+    participant S as Student
+    participant A as API
+    participant V as VNPay
+    S->>A: POST /api/payments/checkout
+    A-->>S: signed payment URL (order PENDING)
+    S->>V: pay
+    V->>A: GET /api/payments/vnpay/ipn (signed)
+    A->>A: verify signature and amount, order PAID + enrollment in one transaction
+    V->>S: redirect to /payment/result
+    S->>A: GET /api/payments/orders/:txnRef
 ```
 
 ## Project structure
@@ -56,18 +83,26 @@ sequenceDiagram
 ```
 backend/
   prisma/schema.prisma        data model and indexes
-  prisma/seed.js              demo users, courses with real lesson text, articles, progress
-  src/server.js               Express bootstrap, Swagger at /api/docs
-  src/express/routes/         auth, users, courses (+ sections/lessons), articles, enrollments,
-                              progress + dashboard, videos, ai
-  src/express/services/       business logic; ai.service.js is the agent,
-                              knowledge.service.js is indexing and retrieval
-  src/express/lib/            llm.js (OpenAI-compatible client), text.js (tokenize, chunk, BM25),
-                              planner.js (ranking and learning-path scheduling), lib.test.js
+  prisma/seed.js              demo users, courses with real lesson text, articles, progress,
+                              a quiz lesson, an uploaded video lesson, paid orders
+  src/server.js               starts the app from src/express/app.js; Swagger at /api/docs
+  src/express/routes/         auth, users, courses (+ sections/lessons), lessons (video links, quiz),
+                              articles, enrollments, payments, progress + dashboard, videos, ai;
+                              v2.api.test.js drives the app with supertest
+  src/express/services/       business logic; ai.service.js is the agent and conversations,
+                              knowledge.service.js is indexing and retrieval, quiz, payments
+  src/express/lib/            access.js (who may read a lesson), llm.js (OpenAI-compatible client,
+                              streaming), vnpay.js (signing), quiz.js (grading), text.js, planner.js;
+                              *.test.js next to each
 frontend/
-  src/pages/                  catalog, course detail, lesson player, articles, dashboard,
-                              ai/AIAssistantPage, studio/* (admin interface)
-  src/lib/                    api client, auth state, shared types
+  src/pages/                  catalog, course detail (buy), lesson player (video, quiz, AI widget),
+                              payment result, articles, dashboard, ai/AIAssistantPage, studio/*
+  src/components/ai/          TutorChat (streaming chat), TutorWidget (lesson panel)
+  src/lib/                    api client, SSE stream client, auth state, shared types, formatting
+e2e/
+  playwright.config.ts        starts a fake LLM/VNPay, two APIs (LLM and offline) and Vite
+  fixtures/fake-llm.js        deterministic OpenAI-compatible API and VNPay gateway
+  tests/                      one file per user journey
 ```
 
 ## Getting started
@@ -108,14 +143,33 @@ LLM_MODEL=gpt-4o-mini
 EMBEDDING_MODEL=text-embedding-3-small
 ```
 
-For another provider set `LLM_BASE_URL` too (for example `https://api.groq.com/openai/v1` with `EMBEDDING_MODEL=none`, or `http://localhost:11434/v1` for Ollama). After enabling embeddings, open Studio > AI knowledge > Rebuild index (or `POST /api/ai/knowledge/reindex`) so existing content gets vectors.
+For another provider set `LLM_BASE_URL` too (for example `https://api.groq.com/openai/v1` with `EMBEDDING_MODEL=none`, or `http://localhost:11434/v1` for Ollama). After enabling embeddings, open Studio > AI knowledge > Rebuild index (or `POST /api/ai/knowledge/reindex`) so existing content gets vectors. The vector column is `vector(1536)`; a model with another size needs a migration and a reindex.
+
+### Enabling VNPay
+
+Register a sandbox merchant at https://sandbox.vnpayment.vn/devreg/ and set `VNPAY_TMN_CODE` and `VNPAY_HASH_SECRET` in `backend/.env` (see `.env.example`). Register `<public API URL>/api/payments/vnpay/ipn` as the IPN URL. VNPay must reach that URL, so on a laptop expose the API with a tunnel such as ngrok; without the IPN, orders stay PENDING. Prices are whole VND.
+
+### Upgrading an existing database
+
+The V2 migrations keep existing data: chat history moves into one "Hội thoại trước đây" conversation per user and stored 1536-d vectors are kept. Run Studio > AI knowledge > Rebuild index once afterwards so search text gets diacritic folding. The Docker image for PostgreSQL is now `pgvector/pgvector:pg15` (same data directory format as `postgres:15`). Back up the database before migrating.
 
 ## Tests
 
 ```bash
-cd backend && npm test            # retrieval, chunking, BM25, quiz generation, ranking, scheduling
-cd frontend && npm run build      # type-check and production build
+npm test                          # backend unit + API tests (needs PostgreSQL; creates and removes its own data)
+npm run lint --workspace backend
+npm run lint --workspace frontend
+npm run build --workspace frontend
+
+# End to end, in Chromium. Needs PostgreSQL with an empty "eduplatform_test" database:
+docker compose exec postgres createdb -U eduplatform eduplatform_test
+npx --workspace e2e playwright install chromium   # once
+npm run e2e                       # resets eduplatform_test, starts everything on ports 3100/3101/4010/5174
+npm run e2e -- --ui               # debug mode
+npx --workspace e2e playwright show-report report
 ```
+
+E2E never calls the internet: the LLM and VNPay are replaced by `e2e/fixtures/fake-llm.js`, and its start script refuses to reset any database whose name does not end in `_test`. CI (`.github/workflows/ci.yml`) runs lint, unit and API tests, the frontend build and the E2E suite on every push and pull request.
 
 ## API overview
 
@@ -127,16 +181,21 @@ Full interactive docs: `http://localhost:3000/api/docs`.
 | Courses     | `GET /api/courses?q=&level=&category=`, `GET /api/courses/:id`, `POST/PATCH/DELETE /api/courses/:id`, `GET /api/courses/teacher/me`, `GET /api/courses/categories` |
 | Curriculum  | `POST /api/courses/:id/sections`, `PATCH/DELETE /api/sections/:id`, `POST /api/sections/:id/lessons`, `PATCH/DELETE /api/lessons/:id`, `POST /api/videos/upload` |
 | Articles    | `GET /api/articles`, `GET /api/articles/mine`, `GET /api/articles/:idOrSlug`, `POST/PATCH/DELETE /api/articles/:id` |
-| Learning    | `POST /api/enrollments`, `GET /api/enrollments/my`, `POST /api/progress/lessons/:id`, `GET /api/courses/:id/progress`, `GET /api/dashboard` |
-| AI          | `POST /api/ai/chat`, `GET/DELETE /api/ai/history`, `POST /api/ai/learning-path`, `POST /api/ai/recommend`, `POST /api/ai/search`, `GET /api/ai/insights`, `GET /api/ai/knowledge`, `POST /api/ai/knowledge/reindex` |
+| Learning    | `POST /api/enrollments` (free courses; paid ones return 402), `GET /api/enrollments/my`, `POST /api/progress/lessons/:id`, `GET /api/courses/:id/progress`, `GET /api/dashboard`, `GET /api/lessons/:id/video-url` |
+| Quiz        | `GET/PUT /api/lessons/:id/quiz`, `POST /api/lessons/:id/quiz/attempts`, `POST /api/lessons/:id/quiz/draft` |
+| Payments    | `GET /api/payments/config`, `POST /api/payments/checkout`, `GET /api/payments/vnpay/ipn`, `GET /api/payments/orders` (admin), `GET /api/payments/orders/:txnRef` |
+| AI          | `POST /api/ai/chat`, `POST /api/ai/chat/stream` (SSE), `GET/POST /api/ai/conversations`, `PATCH/DELETE /api/ai/conversations/:id`, `GET /api/ai/conversations/:id/messages`, `POST /api/ai/learning-path`, `POST /api/ai/recommend`, `POST /api/ai/search`, `GET /api/ai/insights`, `GET /api/ai/knowledge`, `POST /api/ai/knowledge/reindex` |
 | Admin       | `GET /api/users`, `PATCH /api/users/:id/role` |
+
+`GET/DELETE /api/ai/history` were removed in V2; conversations replace them.
 
 ## Known limits
 
-- Retrieval scores all chunks in memory, fine up to roughly 10k chunks; beyond that move to pgvector and PostgreSQL full-text search.
+- Vector search is an exact scan (no HNSW index on purpose, see SPEC.md 7.7): about 150 ms p95 at 20k chunks. Past roughly 100k chunks add an approximate index.
 - Background re-indexing is serialized per course inside one API process; with several instances use a job queue.
-- Paid courses have a price but no payment flow; enrolling is free.
-- Uploaded videos are stored on local disk and streamed without auth.
+- No refunds, coupons or invoices yet; one payment gateway (VNPay).
+- Uploaded videos are stored on local disk; links are signed and expire after 4 hours, but a link can be shared during that time. YouTube lessons are public to anyone with the link.
+- No per-user limit on AI messages yet, so LLM cost is unbounded.
 
 ## License
 

@@ -22,6 +22,8 @@ const openApiDocument = {
     { name: 'Curriculum' },
     { name: 'Articles' },
     { name: 'Progress' },
+    { name: 'Quiz' },
+    { name: 'Payments' },
   ],
   components: {
     securitySchemes: {
@@ -99,6 +101,8 @@ const openApiDocument = {
         properties: {
           message: { type: 'string', maxLength: 4000 },
           courseId: { type: 'string', description: 'Optional course the learner is studying, scopes retrieval' },
+          lessonId: { type: 'string', description: 'Lesson widget: the open lesson (access is checked)' },
+          conversationId: { type: 'string', description: 'Continue a conversation; omitted starts a new one' },
         },
       },
       AiRecommendRequest: {
@@ -629,9 +633,76 @@ Object.assign(openApiDocument.paths, {
     }),
   },
   '/api/ai/status': { get: op('AI', 'Whether an LLM is configured') },
-  '/api/ai/history': {
-    get: op('AI', 'Chat history of the current user (?limit=)'),
-    delete: op('AI', 'Clear chat history'),
+  '/api/ai/chat/stream': {
+    post: op('AI', 'Same as /api/ai/chat, streamed as server-sent events: conversation, tool, delta, done, error', {
+      body: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/AiChatRequest' } } } },
+      ok: 'text/event-stream',
+    }),
+  },
+  '/api/ai/conversations': {
+    get: op('AI', 'Conversations of the current user, newest first (?lessonId= for the lesson widget)'),
+    post: op('AI', 'Create an empty conversation', { body: jsonBody({ title: { type: 'string', maxLength: 120 } }) }),
+  },
+  '/api/ai/conversations/{id}': {
+    patch: op('AI', 'Rename a conversation', { params: [idParam()], body: jsonBody({ title: { type: 'string' } }, ['title']) }),
+    delete: op('AI', 'Delete a conversation and its messages', { params: [idParam()] }),
+  },
+  '/api/ai/conversations/{id}/messages': {
+    get: op('AI', 'Messages of one conversation (?limit=)', { params: [idParam()] }),
+  },
+  '/api/lessons/{id}/video-url': {
+    get: op('Videos', 'Signed 4-hour link for an uploaded video (only for viewers who may watch the lesson)', {
+      auth: false,
+      params: [idParam()],
+    }),
+  },
+  '/api/lessons/{id}/quiz': {
+    get: op('Quiz', 'Quiz questions; the answer key is only included for the course owner', { auth: false, params: [idParam()] }),
+    put: op('Quiz', 'Replace all questions (course owner or admin)', {
+      params: [idParam()],
+      body: jsonBody(
+        {
+          questions: {
+            type: 'array',
+            maxItems: 50,
+            items: {
+              type: 'object',
+              required: ['prompt', 'options', 'correctIndex'],
+              properties: {
+                prompt: { type: 'string' },
+                options: { type: 'array', minItems: 2, maxItems: 6, items: { type: 'string' } },
+                correctIndex: { type: 'integer', minimum: 0 },
+                explanation: { type: 'string', nullable: true },
+              },
+            },
+          },
+        },
+        ['questions'],
+      ),
+    }),
+  },
+  '/api/lessons/{id}/quiz/draft': {
+    post: op('Quiz', 'AI-drafted questions from the course material, not saved (course owner or admin)', { params: [idParam()] }),
+  },
+  '/api/lessons/{id}/quiz/attempts': {
+    post: op('Quiz', 'Submit answers; graded on the server, 70% passes and completes the lesson', {
+      params: [idParam()],
+      body: jsonBody({ answers: { type: 'array', items: { type: 'integer' } } }, ['answers']),
+      ok: 'Graded attempt',
+    }),
+  },
+  '/api/payments/config': { get: op('Payments', 'Whether online payment is configured', { auth: false }) },
+  '/api/payments/checkout': {
+    post: op('Payments', 'Enroll in a free course, or create a PENDING order and a signed VNPay payment URL', {
+      body: jsonBody({ courseId: { type: 'string' } }, ['courseId']),
+    }),
+  },
+  '/api/payments/vnpay/ipn': {
+    get: op('Payments', 'VNPay server-to-server callback (signature-checked, idempotent); marks the order PAID and enrolls', { auth: false }),
+  },
+  '/api/payments/orders': { get: op('Payments', 'All orders (admin, ?status=)') },
+  '/api/payments/orders/{txnRef}': {
+    get: op('Payments', 'One order by its VNPay reference (its buyer or admin)', { params: [idParam('txnRef')] }),
   },
   '/api/ai/learning-path': {
     post: op('AI', 'Personalized learning path with weekly schedule', {
