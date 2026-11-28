@@ -1,26 +1,31 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [vector]
 }
 
 model User {
-  id              String        @id @default(uuid())
+  id              String         @id @default(uuid())
   name            String
-  email           String        @unique
+  email           String         @unique
   password        String
-  role            UserRole      @default(STUDENT)
+  role            UserRole       @default(STUDENT)
   avatar          String?
   bio             String?
-  updatedAt       DateTime      @updatedAt
-  createdAt       DateTime      @default(now())
-  teachingCourses Course[]      @relation("TeacherCourses")
+  updatedAt       DateTime       @updatedAt
+  createdAt       DateTime       @default(now())
+  teachingCourses Course[]       @relation("TeacherCourses")
   enrollments     Enrollment[]
   progress        Progress[]
   articles        Article[]
   chatMessages    ChatMessage[]
+  conversations   Conversation[]
+  quizAttempts    QuizAttempt[]
+  orders          Order[]
 
   @@map("users")
 }
@@ -50,6 +55,7 @@ model Course {
   teacher     User         @relation("TeacherCourses", fields: [teacherId], references: [id])
   enrollments Enrollment[]
   sections    Section[]
+  orders      Order[]
 
   // Catalog listing filters on isPublished and sorts by createdAt.
   @@index([isPublished, createdAt])
@@ -73,20 +79,22 @@ model Section {
 }
 
 model Lesson {
-  id          String     @id @default(uuid())
-  title       String
-  description String?
-  videoUrl    String?
-  content     String?
-  duration    Int?       @default(0)
-  position    Int
-  isFree      Boolean    @default(false)
-  type        LessonType @default(VIDEO)
-  sectionId   String
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  section     Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  progress    Progress[]
+  id            String         @id @default(uuid())
+  title         String
+  description   String?
+  videoUrl      String?
+  content       String?
+  duration      Int?           @default(0)
+  position      Int
+  isFree        Boolean        @default(false)
+  type          LessonType     @default(VIDEO)
+  sectionId     String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  section       Section        @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  progress      Progress[]
+  quizQuestions QuizQuestion[]
+  quizAttempts  QuizAttempt[]
 
   @@index([sectionId, position])
   @@map("lessons")
@@ -146,31 +154,112 @@ model Article {
   @@map("articles")
 }
 
-model ChatMessage {
-  id        String   @id @default(uuid())
+model Conversation {
+  id        String        @id @default(uuid())
   userId    String
-  role      String
-  content   String
+  title     String
+  courseId  String?
+  // Set for the lesson widget: one conversation per (user, lesson).
+  lessonId  String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@index([userId, updatedAt])
+  @@index([userId, lessonId])
+  @@map("conversations")
+}
+
+model ChatMessage {
+  id             String       @id @default(uuid())
+  userId         String
+  conversationId String
+  role           String
+  content        String
   // Citations and tool names attached to assistant replies.
-  meta      Json?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meta           Json?
+  createdAt      DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([conversationId, createdAt])
   @@map("chat_messages")
+}
+
+model QuizQuestion {
+  id           String   @id @default(uuid())
+  lessonId     String
+  prompt       String
+  options      String[]
+  correctIndex Int
+  explanation  String?
+  position     Int
+  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, position])
+  @@map("quiz_questions")
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  studentId String
+  lessonId  String
+  answers   Int[]
+  score     Float
+  passed    Boolean
+  createdAt DateTime @default(now())
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, lessonId])
+  @@map("quiz_attempts")
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  studentId   String
+  courseId    String
+  // VND, whole number.
+  amount      Int
+  status      OrderStatus @default(PENDING)
+  provider    String      @default("vnpay")
+  // vnp_TxnRef sent to VNPay: the order id without dashes.
+  txnRef      String      @unique
+  providerTxn String?
+  paidAt      DateTime?
+  raw         Json?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  student     User        @relation(fields: [studentId], references: [id])
+  course      Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, status])
+  @@index([courseId])
+  @@index([status, createdAt])
+  @@map("orders")
 }
 
 // One retrievable passage for RAG, built from lessons, articles and course overviews.
 model KnowledgeChunk {
-  id         String   @id @default(uuid())
+  id         String                       @id @default(uuid())
   sourceType String
   sourceId   String
   courseId   String?
   title      String
   content    String
-  // Empty when no embedding provider is configured; retrieval then falls back to lexical scoring.
-  embedding  Float[]
-  createdAt  DateTime @default(now())
+  // Folded (no diacritics) title + content.
+  searchText String                       @default("")
+  // to_tsvector('simple', searchText), stored so ranking does not re-parse every matching chunk.
+  // GIN index lives in the migration SQL (Prisma cannot index Unsupported columns).
+  tsv        Unsupported("tsvector")?
+  // False for paid lesson content; those chunks are only retrieved for users who may view the course.
+  isPublic   Boolean                      @default(true)
+  // Null when no embedding provider is configured; retrieval then uses full-text search only.
+  // Written and read with raw SQL because Prisma cannot map the pgvector type.
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime                     @default(now())
 
   @@index([sourceType, sourceId])
   @@index([courseId])
@@ -193,6 +282,13 @@ enum EnrollmentStatus {
   ACTIVE
   COMPLETED
   DROPPED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
 }
 
 enum ArticleStatus {

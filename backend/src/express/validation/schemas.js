@@ -26,6 +26,38 @@ const googleAuthSchema = z.object({
 const aiChatSchema = z.object({
   message: z.string().trim().min(1).max(4000),
   courseId: z.string().trim().min(1).optional(),
+  lessonId: z.string().trim().min(1).optional(),
+  conversationId: z.string().trim().min(1).optional(),
+});
+
+const conversationSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+});
+
+const quizSchema = z.object({
+  questions: z
+    .array(
+      z
+        .object({
+          prompt: z.string().trim().min(1).max(1000),
+          options: z.array(z.string().trim().min(1).max(300)).min(2).max(6),
+          correctIndex: z.number().int().min(0),
+          explanation: z.string().trim().max(1000).nullable().optional(),
+        })
+        .refine((q) => q.correctIndex < q.options.length, {
+          message: 'correctIndex must point to an option',
+          path: ['correctIndex'],
+        }),
+    )
+    .max(50),
+});
+
+const quizAttemptSchema = z.object({
+  answers: z.array(z.number().int().min(0)).max(50),
+});
+
+const checkoutSchema = z.object({
+  courseId: z.string().trim().min(1),
 });
 
 const aiRecommendSchema = z.object({
@@ -97,6 +129,10 @@ module.exports = {
   loginSchema,
   googleAuthSchema,
   aiChatSchema,
+  conversationSchema,
+  quizSchema,
+  quizAttemptSchema,
+  checkoutSchema,
   aiRecommendSchema,
   aiSearchSchema,
   aiLearningPathSchema,

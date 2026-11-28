@@ -3,10 +3,13 @@
 const path = require('node:path');
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
+const crypto = require('node:crypto');
+const fs = require('node:fs');
 const bcrypt = require('bcrypt');
 const { prisma } = require('../src/express/lib/prisma');
 const { knowledgeService } = require('../src/express/services/knowledge.service');
 const { progressService } = require('../src/express/services/progress.service');
+const { VIDEO_UPLOAD_DIR, ensureVideoUploadDir } = require('../src/express/services/videos.service');
 
 if (process.env.NODE_ENV === 'production') {
   console.error('Refusing to seed in production.');
@@ -55,7 +58,7 @@ const COURSES = [
     category: 'Web Development',
     title: 'Node.js and Express REST APIs',
     level: 'INTERMEDIATE',
-    price: 29,
+    price: 299000,
     description: 'Backend development with Node.js: design and build secure REST APIs with Express, JWT authentication, role-based access control and Prisma ORM on PostgreSQL.',
     sections: [
       ['REST and Express Basics', [
@@ -96,7 +99,7 @@ const COURSES = [
     category: 'Data & AI',
     title: 'Machine Learning Foundations',
     level: 'INTERMEDIATE',
-    price: 39,
+    price: 399000,
     description: 'Understand how machine learning models learn from data: supervised learning, regression, classification, overfitting and evaluation metrics.',
     sections: [
       ['Core Ideas', [
@@ -133,7 +136,7 @@ const COURSES = [
     category: 'Web Development',
     title: 'Docker for Developers (draft)',
     level: 'INTERMEDIATE',
-    price: 19,
+    price: 199000,
     published: false,
     description: 'Containerize applications with Dockerfiles and docker compose. Draft course to demonstrate the CMS publishing workflow.',
     sections: [
@@ -189,11 +192,31 @@ const ENROLLMENTS = [
   ['s4', 'SQL and Database Design', 5],
 ];
 
+// Extra lessons for V2 features: a quiz the demo student can take and an uploaded (protected) video.
+const QUIZ_LESSON = {
+  course: 'React Fundamentals',
+  title: 'Quiz: React basics',
+  questions: [
+    { prompt: 'What does useState return?', options: ['Only the current value', 'The current value and a setter function', 'A promise', 'A DOM node'], correctIndex: 1, explanation: 'const [count, setCount] = useState(0) returns the value and its setter.' },
+    { prompt: 'Which prop must list items rendered with map have?', options: ['id', 'name', 'key', 'ref'], correctIndex: 2, explanation: 'A stable key lets React track items between renders.' },
+    { prompt: 'When does an effect with an empty dependency array run?', options: ['After every render', 'Once after the first render', 'Never', 'Before the first render'], correctIndex: 1, explanation: 'An empty array runs the effect once after the first render.' },
+  ],
+};
+const VIDEO_LESSON = {
+  course: 'Node.js and Express REST APIs',
+  title: 'Video: the Express request lifecycle',
+  file: 'seed-demo.mp4',
+};
+
 async function main() {
   console.log('Clearing existing data...');
   await prisma.$transaction([
     prisma.knowledgeChunk.deleteMany(),
     prisma.chatMessage.deleteMany(),
+    prisma.conversation.deleteMany(),
+    prisma.quizAttempt.deleteMany(),
+    prisma.quizQuestion.deleteMany(),
+    prisma.order.deleteMany(),
     prisma.progress.deleteMany(),
     prisma.enrollment.deleteMany(),
     prisma.lesson.deleteMany(),
@@ -277,11 +300,54 @@ async function main() {
     });
   }
 
+  {
+    const course = lessonsByCourse[QUIZ_LESSON.course];
+    const section = await prisma.section.findFirst({ where: { courseId: course.id }, orderBy: { order: 'desc' } });
+    const quiz = await prisma.lesson.create({
+      data: {
+        title: QUIZ_LESSON.title,
+        type: 'QUIZ',
+        duration: 5,
+        position: 99,
+        sectionId: section.id,
+        description: 'Check what you learned about components, state and effects.',
+        quizQuestions: { create: QUIZ_LESSON.questions.map((q, position) => ({ ...q, position })) },
+      },
+    });
+    course.lessons.push(quiz);
+  }
+
+  {
+    ensureVideoUploadDir();
+    fs.copyFileSync(path.join(__dirname, 'fixtures', 'sample.mp4'), path.join(VIDEO_UPLOAD_DIR, VIDEO_LESSON.file));
+    const course = lessonsByCourse[VIDEO_LESSON.course];
+    const section = await prisma.section.findFirst({ where: { courseId: course.id }, orderBy: { order: 'asc' } });
+    await prisma.lesson.create({
+      data: {
+        title: VIDEO_LESSON.title,
+        type: 'VIDEO',
+        duration: 1,
+        position: 99,
+        sectionId: section.id,
+        videoUrl: `/api/videos/stream/${VIDEO_LESSON.file}`,
+        content: 'A request enters Express, runs through middleware in order (parsing, auth, validation), reaches the route handler, and leaves as a response; errors skip to the error-handling middleware.',
+      },
+    });
+  }
+
   const today = Date.now();
   for (const [studentKey, title, done] of ENROLLMENTS) {
     const { id: courseId, lessons } = lessonsByCourse[title];
     const studentId = users[studentKey].id;
     await prisma.enrollment.create({ data: { studentId, courseId } });
+    const course = COURSES.find((c) => c.title === title);
+    if (course.price > 0) {
+      // Paid enrollments come with a settled order, as they would after a real VNPay payment.
+      const id = crypto.randomUUID();
+      await prisma.order.create({
+        data: { id, studentId, courseId, amount: course.price, status: 'PAID', paidAt: new Date(), txnRef: id.replace(/-/g, '') },
+      });
+    }
     for (let i = 0; i < Math.min(done, lessons.length); i += 1) {
       // One completed lesson per day ending today, so the demo student has a streak.
       const at = new Date(today - (done - 1 - i) * 86400000);

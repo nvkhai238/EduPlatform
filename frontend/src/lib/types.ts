@@ -160,5 +160,55 @@ export interface ChatMessage {
     sources?: ChatSource[];
     tools?: string[];
     learningPath?: LearningPath | null;
+    lessonId?: string | null;
+    truncated?: boolean;
   } | null;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  courseId: string | null;
+  lessonId: string | null;
+  updatedAt: string;
+}
+
+export interface QuizQuestion {
+  id?: string;
+  prompt: string;
+  options: string[];
+  position?: number;
+  /** Only sent to the course owner. */
+  correctIndex?: number;
+  explanation?: string | null;
+}
+
+export interface Quiz {
+  lessonId: string;
+  questions: QuizQuestion[];
+  lastAttempt: { score: number; passed: boolean; createdAt: string } | null;
+}
+
+export interface QuizResult {
+  score: number;
+  correct: number;
+  total: number;
+  passed: boolean;
+  progress: number | null;
+  results: { questionId: string; correct: boolean; explanation: string | null }[];
+}
+
+export type OrderStatus = "PENDING" | "PAID" | "FAILED" | "CANCELLED";
+
+export interface Order {
+  id: string;
+  txnRef: string;
+  amount: number;
+  status: OrderStatus;
+  provider: string;
+  paidAt: string | null;
+  createdAt: string;
+  courseId: string;
+  course: { id: string; title: string };
+  student: { id: string; name: string; email: string };
 }
