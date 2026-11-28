@@ -2,6 +2,7 @@ const { EnrollmentStatus, UserRole } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
 const { knowledgeService } = require('./knowledge.service');
 const { progressService } = require('./progress.service');
+const { canViewContent } = require('../lib/access');
 
 // Catalog cards only need these columns; avoids pulling full descriptions of relations.
 const courseCardSelect = {
@@ -108,7 +109,13 @@ const coursesService = {
     const sections = course.sections.map((section) => ({
       ...section,
       lessons: section.lessons.map((lesson) => {
-        const unlocked = canManage || enrolled || lesson.isFree;
+        const unlocked = canViewContent({
+          user,
+          teacherId: course.teacherId,
+          isPublished: course.isPublished,
+          isFree: lesson.isFree,
+          enrollmentStatus: enrollment?.status,
+        });
         return unlocked
           ? { ...lesson, locked: false }
           : { ...lesson, content: null, videoUrl: null, locked: true };
