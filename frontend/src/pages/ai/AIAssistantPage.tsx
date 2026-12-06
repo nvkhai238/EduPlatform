@@ -8,11 +8,10 @@ import { isStaff, useAuth } from "@/lib/auth";
 import type { Conversation, Dashboard, LearningPath } from "@/lib/types";
 import { PageHeader, inputClass, labelClass } from "@/components/common";
 import TutorChat, { PathView } from "@/components/ai/TutorChat";
-
-const STUDENT_PROMPTS = ["Lập lộ trình học backend với 6 giờ mỗi tuần", "Explain the difference between INNER JOIN and LEFT JOIN", "Tìm kiếm nhị phân hoạt động như thế nào?", "What should I study next?"];
-const STAFF_PROMPTS = ["Create a 5-question quiz about useEffect", "Which lessons are my students struggling with?", "Draft a lesson outline on JWT authentication", "Suggest a rubric for a REST API mini project"];
+import { useLanguage } from "@/lib/i18n";
 
 function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation; active: boolean; onSelect: () => void; onDeleted: () => void }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(c.title);
@@ -23,7 +22,7 @@ function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation;
       setEditing(false);
       queryClient.invalidateQueries({ queryKey: ["ai-conversations"] });
     },
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   const remove = useMutation({
@@ -32,7 +31,7 @@ function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation;
       onDeleted();
       queryClient.invalidateQueries({ queryKey: ["ai-conversations"] });
     },
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   if (editing) {
@@ -44,13 +43,13 @@ function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation;
       <li>
         <form onSubmit={submit} className="flex items-center gap-1 rounded-xl bg-white p-1">
           <label htmlFor={`rename-${c.id}`} className="sr-only">
-            Conversation title
+            {t("Tiêu đề cuộc trò chuyện", "Conversation title")}
           </label>
-          <input id={`rename-${c.id}`} autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1 text-sm" />
-          <button type="submit" className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50" aria-label="Save title" disabled={rename.isPending}>
+          <input id={`rename-${c.id}`} autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} className="min-w-0 flex-1 rounded-lg border border-stone-300 px-2 py-1 text-sm" />
+          <button type="submit" className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50" aria-label={t("Lưu tiêu đề", "Save title")} disabled={rename.isPending}>
             <Check className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Cancel rename" onClick={() => setEditing(false)}>
+          <button type="button" className="rounded-lg p-1.5 text-zinc-500 hover:bg-stone-100" aria-label={t("Hủy đổi tên", "Cancel rename")} onClick={() => setEditing(false)}>
             <X className="h-4 w-4" />
           </button>
         </form>
@@ -59,15 +58,15 @@ function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation;
   }
 
   return (
-    <li className={`group flex items-center gap-1 rounded-xl ${active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>
+    <li className={`group flex items-center gap-1 rounded-lg ${active ? "bg-[#E8F3F0] text-teal-900" : "text-zinc-700 hover:bg-stone-100"}`}>
       <button type="button" onClick={onSelect} aria-current={active ? "true" : undefined} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-sm">
         <MessageSquare className="h-4 w-4 shrink-0 opacity-70" />
         <span className="truncate">{c.title}</span>
       </button>
-      <button type="button" className={`rounded-lg p-1.5 ${active ? "hover:bg-slate-700" : "hover:bg-white"}`} aria-label={`Rename ${c.title}`} onClick={() => setEditing(true)}>
+      <button type="button" className={`rounded-lg p-1.5 ${active ? "hover:bg-teal-100" : "hover:bg-white"}`} aria-label={`${t("Đổi tên", "Rename")} ${c.title}`} onClick={() => setEditing(true)}>
         <Pencil className="h-3.5 w-3.5" />
       </button>
-      <button type="button" className={`mr-1 rounded-lg p-1.5 ${active ? "hover:bg-slate-700" : "text-red-600 hover:bg-white"}`} aria-label={`Delete ${c.title}`} onClick={() => window.confirm(`Delete "${c.title}"?`) && remove.mutate()} disabled={remove.isPending}>
+      <button type="button" className={`mr-1 rounded-lg p-1.5 ${active ? "hover:bg-teal-100" : "text-red-600 hover:bg-white"}`} aria-label={`${t("Xóa", "Delete")} ${c.title}`} onClick={() => window.confirm(`${t("Xóa", "Delete")} "${c.title}"?`) && remove.mutate()} disabled={remove.isPending}>
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </li>
@@ -75,6 +74,7 @@ function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation;
 }
 
 export default function AIAssistantPage() {
+  const { t } = useLanguage();
   const user = useAuth();
   const staff = isStaff(user?.role);
   const [params] = useSearchParams();
@@ -84,6 +84,8 @@ export default function AIAssistantPage() {
   const [showList, setShowList] = useState(false);
   const [goal, setGoal] = useState("");
   const [hours, setHours] = useState(5);
+  const studentPrompts = [t("Lập lộ trình học backend với 6 giờ mỗi tuần", "Build a backend learning path for 6 hours a week"), t("Giải thích sự khác nhau giữa INNER JOIN và LEFT JOIN", "Explain the difference between INNER JOIN and LEFT JOIN"), t("Tìm kiếm nhị phân hoạt động như thế nào?", "How does binary search work?"), t("Tôi nên học gì tiếp theo?", "What should I learn next?")];
+  const staffPrompts = [t("Tạo bài kiểm tra 5 câu về useEffect", "Create a 5-question quiz about useEffect"), t("Học viên đang gặp khó ở bài nào?", "Which lessons are learners struggling with?"), t("Soạn đề cương bài học về xác thực JWT", "Draft a lesson outline on JWT authentication"), t("Gợi ý tiêu chí chấm cho dự án REST API nhỏ", "Suggest grading criteria for a small REST API project")];
 
   const status = useQuery({ queryKey: ["ai-status"], queryFn: async () => (await api.get<{ llm: boolean; model: string | null }>("/ai/status")).data });
   const conversations = useQuery({ queryKey: ["ai-conversations", "all"], queryFn: async () => (await api.get<Conversation[]>("/ai/conversations")).data });
@@ -97,7 +99,7 @@ export default function AIAssistantPage() {
 
   const plan = useMutation({
     mutationFn: async () => (await api.post<LearningPath>("/ai/learning-path", { goal: goal.trim() || undefined, hoursPerWeek: hours })).data,
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   const recommendations = useQuery({
@@ -112,26 +114,26 @@ export default function AIAssistantPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="AI agent - LLM + RAG"
-        title="AI Learning Tutor"
-        description={staff ? "Teaching support: quizzes and lesson outlines grounded in your course content, plus class insights." : "Ask academic questions answered from your course materials, get a personalized learning path, and track your next steps."}
+        eyebrow="AI Tutor · LLM + RAG"
+        title={t("Gia sư AI & Lộ trình học", "AI Tutor & Learning Paths")}
+        description={staff ? t("Hỗ trợ giảng dạy với bài kiểm tra, đề cương bài học dựa trên giáo trình và phân tích lớp học.", "Support teaching with quizzes, course-grounded lesson outlines, and class insights.") : t("Hỏi đáp dựa trên nội dung khóa học, tạo lộ trình học phù hợp và theo dõi các bước tiếp theo.", "Ask questions grounded in course content, build a learning path, and track your next steps.")}
         actions={
           <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${status.data?.llm ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
             <span className={`h-2 w-2 rounded-full ${status.data?.llm ? "bg-emerald-500" : "bg-amber-500"}`} />
-            {status.data?.llm ? `LLM: ${status.data.model}` : "Offline mode (retrieval only)"}
+            {status.data?.llm ? `${t("Mô hình:", "Model:")} ${status.data.model}` : t("Chế độ ngoại tuyến · Chỉ truy xuất", "Offline mode · Retrieval only")}
           </span>
         }
       />
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start xl:grid-cols-[240px_minmax(0,1fr)_300px]">
-        <nav aria-label="Conversations" className="space-y-2 lg:sticky lg:top-24">
+        <nav aria-label={t("Cuộc trò chuyện", "Conversations")} className="space-y-2 lg:sticky lg:top-24">
           <div className="flex gap-2">
             <button type="button" className="btn-primary flex-1 gap-2" onClick={() => setActiveId(null)}>
               <Plus className="h-4 w-4" />
-              New chat
+              {t("Cuộc trò chuyện mới", "New conversation")}
             </button>
             <button type="button" className="btn-secondary lg:hidden" aria-expanded={showList} aria-controls="conversation-list" onClick={() => setShowList((s) => !s)}>
-              History ({list.length})
+              {t("Lịch sử", "History")} ({list.length})
             </button>
           </div>
           <ul id="conversation-list" className={`${showList ? "block" : "hidden"} max-h-[60vh] space-y-1 overflow-y-auto lg:block`}>
@@ -147,20 +149,20 @@ export default function AIAssistantPage() {
                 onDeleted={() => c.id === activeId && setActiveId(null)}
               />
             ))}
-            {!list.length && !conversations.isLoading && <li className="px-3 py-2 text-sm text-slate-500">No conversations yet.</li>}
+            {!list.length && !conversations.isLoading && <li className="px-3 py-2 text-sm text-zinc-500">{t("Chưa có cuộc trò chuyện.", "No conversations yet.")}</li>}
           </ul>
         </nav>
 
-        <section className="card flex flex-col gap-4" aria-label="Chat with the AI tutor">
+        <section className="card flex flex-col gap-4" aria-label={t("Trò chuyện với Gia sư AI", "Chat with the AI Tutor")}>
           <div className="flex flex-wrap items-end gap-3">
-            <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">{active?.title || "New conversation"}</h2>
+            <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-zinc-900">{active?.title || t("Cuộc trò chuyện mới", "New conversation")}</h2>
             <div className="min-w-[200px]">
               <label htmlFor="scope" className={labelClass}>
-                Focus course
+                {t("Khóa học tham chiếu", "Reference course")}
               </label>
               <select id="scope" value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputClass}>
-                <option value="">All platform content</option>
-                {courseId && !scopeOptions.some((o) => o.id === courseId) && <option value={courseId}>Current course</option>}
+                <option value="">{t("Toàn bộ nội dung", "All content")}</option>
+                {courseId && !scopeOptions.some((o) => o.id === courseId) && <option value={courseId}>{t("Khóa học hiện tại", "Current course")}</option>}
                 {scopeOptions.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.title}
@@ -175,8 +177,8 @@ export default function AIAssistantPage() {
               conversationId={activeId}
               onConversationChange={setActiveId}
               courseId={courseId || undefined}
-              prompts={staff ? STAFF_PROMPTS : STUDENT_PROMPTS}
-              emptyText="Ask anything about your courses. Answers cite the lessons they come from."
+              prompts={staff ? staffPrompts : studentPrompts}
+              emptyText={t("Hỏi bất cứ điều gì về khóa học. Câu trả lời sẽ dẫn nguồn từ bài học liên quan.", "Ask anything about a course. Answers will cite relevant lessons.")}
               initialMessage={params.get("q") || ""}
             />
           )}
@@ -185,8 +187,8 @@ export default function AIAssistantPage() {
         <aside className="space-y-6 lg:col-span-2 xl:col-span-1">
           <section className="card space-y-4">
             <div className="flex items-center gap-2">
-              <MapIcon className="h-5 w-5 text-blue-700" />
-              <h2 className="text-lg font-bold text-slate-900">Learning path planner</h2>
+              <MapIcon className="h-5 w-5 text-teal-700" />
+              <h2 className="text-lg font-bold text-zinc-900">{t("Lập lộ trình học", "Build a learning path")}</h2>
             </div>
             <form
               className="space-y-3"
@@ -197,18 +199,18 @@ export default function AIAssistantPage() {
             >
               <div>
                 <label htmlFor="goal" className={labelClass}>
-                  Your goal
+                  {t("Mục tiêu của bạn", "Your goal")}
                 </label>
-                <input id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="e.g. become a backend developer" className={inputClass} />
+                <input id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder={t("Ví dụ: trở thành lập trình viên backend", "For example: become a backend developer")} className={inputClass} />
               </div>
               <div>
                 <label htmlFor="hours" className={labelClass}>
-                  Hours per week: {hours}
+                  {t("Số giờ mỗi tuần:", "Hours per week:")} {hours}
                 </label>
-                <input id="hours" type="range" min={1} max={30} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="w-full accent-blue-600" />
+                <input id="hours" type="range" min={1} max={30} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="w-full accent-teal-600" />
               </div>
               <button type="submit" className="btn-primary w-full" disabled={plan.isPending}>
-                {plan.isPending ? "Planning..." : "Generate my path"}
+                {plan.isPending ? t("Đang lập kế hoạch...", "Building your path...") : t("Tạo lộ trình học", "Create learning path")}
               </button>
             </form>
             {plan.data && <PathView path={plan.data} />}
@@ -218,21 +220,21 @@ export default function AIAssistantPage() {
             <section className="card space-y-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-cyan-700" />
-                <h2 className="text-lg font-bold text-slate-900">Recommended for you</h2>
+                <h2 className="text-lg font-bold text-zinc-900">{t("Gợi ý dành cho bạn", "Recommended for you")}</h2>
               </div>
               {recommendations.data?.length ? (
                 <ul className="space-y-2">
                   {recommendations.data.map((c) => (
                     <li key={c.id}>
-                      <Link to={`/courses/${c.id}`} className="block rounded-xl border border-slate-200 p-3 hover:border-blue-300">
-                        <p className="text-sm font-semibold text-slate-900">{c.title}</p>
-                        <p className="mt-1 text-xs text-slate-500">{c.reason}</p>
+                      <Link to={`/courses/${c.id}`} className="block rounded-xl border border-stone-200 p-3 hover:border-teal-300">
+                        <p className="text-sm font-semibold text-zinc-900">{c.title}</p>
+                        <p className="mt-1 text-xs text-zinc-500">{c.reason}</p>
                       </Link>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-slate-500">{recommendations.isLoading ? "Loading..." : "You are enrolled in every course."}</p>
+                <p className="text-sm text-zinc-500">{recommendations.isLoading ? t("Đang tải...", "Loading...") : t("Bạn đã đăng ký tất cả khóa học.", "You are enrolled in all available courses.")}</p>
               )}
             </section>
           )}

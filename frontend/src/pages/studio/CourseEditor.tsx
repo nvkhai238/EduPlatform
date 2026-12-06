@@ -7,10 +7,12 @@ import QuizEditor from "./QuizEditor";
 import api, { apiError } from "@/lib/api";
 import type { Category, CourseDetail, Lesson, LessonType, Level, Section } from "@/lib/types";
 import { ErrorBox, Loading, PageHeader, inputClass, labelClass } from "@/components/common";
+import { useLanguage } from "@/lib/i18n";
 
 type CourseForm = { title: string; description: string; level: Level; price: number; categoryId: string; thumbnail: string; isPublished: boolean };
 
 function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved: (id: string) => void }) {
+  const { t } = useLanguage();
   const categories = useQuery({ queryKey: ["categories"], queryFn: async () => (await api.get<Category[]>("/courses/categories")).data });
   const [form, setForm] = useState<CourseForm>({
     title: course?.title || "",
@@ -29,10 +31,10 @@ function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved
       return (course ? await api.patch(`/courses/${course.id}`, body) : await api.post("/courses", body)).data as { id: string };
     },
     onSuccess: (saved) => {
-      toast.success(course ? "Course saved" : "Course created. Now add sections and lessons.");
+      toast.success(course ? t("Đã lưu khóa học", "Course saved") : t("Đã tạo khóa học. Hãy thêm chương và bài học.", "Course created. Add sections and lessons next."));
       onSaved(saved.id);
     },
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   const submit = (e: FormEvent) => {
@@ -42,36 +44,36 @@ function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved
 
   return (
     <form onSubmit={submit} className="card space-y-4">
-      <h2 className="text-lg font-bold text-slate-900">Course details</h2>
+      <h2 className="text-lg font-bold text-zinc-900">{t("Thông tin khóa học", "Course details")}</h2>
       <div>
         <label htmlFor="c-title" className={labelClass}>
-          Title
+          {t("Tiêu đề", "Title")}
         </label>
         <input id="c-title" required value={form.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
       </div>
       <div>
         <label htmlFor="c-desc" className={labelClass}>
-          Description
+          {t("Mô tả", "Description")}
         </label>
         <textarea id="c-desc" required rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} className={inputClass} />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor="c-level" className={labelClass}>
-            Level
+            {t("Trình độ", "Level")}
           </label>
           <select id="c-level" value={form.level} onChange={(e) => set("level", e.target.value as Level)} className={inputClass}>
-            <option value="BEGINNER">Beginner</option>
-            <option value="INTERMEDIATE">Intermediate</option>
-            <option value="ADVANCED">Advanced</option>
+            <option value="BEGINNER">{t("Cơ bản", "Beginner")}</option>
+            <option value="INTERMEDIATE">{t("Trung cấp", "Intermediate")}</option>
+            <option value="ADVANCED">{t("Nâng cao", "Advanced")}</option>
           </select>
         </div>
         <div>
           <label htmlFor="c-cat" className={labelClass}>
-            Category
+            {t("Danh mục", "Category")}
           </label>
           <select id="c-cat" value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)} className={inputClass}>
-            <option value="">None</option>
+            <option value="">{t("Không có", "None")}</option>
             {categories.data?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -81,23 +83,23 @@ function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved
         </div>
         <div>
           <label htmlFor="c-price" className={labelClass}>
-            Price (USD, 0 = free)
+            {t("Giá (VND, 0 = miễn phí)", "Price (VND, 0 = free)")}
           </label>
           <input id="c-price" type="number" min={0} step={1000} value={form.price} onChange={(e) => set("price", Number(e.target.value))} className={inputClass} />
         </div>
       </div>
       <div>
         <label htmlFor="c-thumb" className={labelClass}>
-          Thumbnail URL (optional)
+          {t("URL ảnh thu nhỏ (không bắt buộc)", "Thumbnail URL (optional)")}
         </label>
         <input id="c-thumb" type="url" value={form.thumbnail} onChange={(e) => set("thumbnail", e.target.value)} placeholder="https://..." className={inputClass} />
       </div>
-      <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-        <input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} className="h-4 w-4 accent-blue-600" />
-        Published (visible in the catalog and indexed for the AI tutor)
+      <label className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
+        <input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} className="h-4 w-4 accent-teal-600" />
+        {t("Đã xuất bản (hiển thị trong danh mục và được lập chỉ mục cho Gia sư AI)", "Published (visible in the catalog and indexed for the AI Tutor)")}
       </label>
       <button type="submit" className="btn-primary" disabled={save.isPending}>
-        {save.isPending ? "Saving..." : course ? "Save details" : "Create course"}
+        {save.isPending ? t("Đang lưu...", "Saving...") : course ? t("Lưu thông tin", "Save details") : t("Tạo khóa học", "Create course")}
       </button>
     </form>
   );
@@ -106,6 +108,7 @@ function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved
 type LessonDraft = { title: string; type: LessonType; duration: number; isFree: boolean; videoUrl: string; description: string; content: string };
 
 function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Lesson; sectionId: string; nextPosition: number; onDone: () => void }) {
+  const { t } = useLanguage();
   const [form, setForm] = useState<LessonDraft>({
     title: lesson?.title || "",
     type: lesson?.type || "TEXT",
@@ -147,16 +150,16 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
       else await api.post(`/sections/${sectionId}/lessons`, body);
     },
     onSuccess: () => {
-      toast.success(lesson ? "Lesson saved" : "Lesson added");
+      toast.success(lesson ? t("Đã lưu bài học", "Lesson saved") : t("Đã thêm bài học", "Lesson added"));
       onDone();
     },
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   const prefix = lesson?.id || `new-${sectionId}`;
   return (
     <form
-      className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4"
+      className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
@@ -165,22 +168,22 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
       <div className="grid gap-3 sm:grid-cols-[1fr_140px_110px]">
         <div>
           <label htmlFor={`${prefix}-title`} className={labelClass}>
-            Lesson title
+            {t("Tiêu đề bài học", "Lesson title")}
           </label>
           <input id={`${prefix}-title`} required value={form.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
         </div>
         <div>
           <label htmlFor={`${prefix}-type`} className={labelClass}>
-            Type
+            {t("Loại nội dung", "Content type")}
           </label>
           <select id={`${prefix}-type`} value={form.type} onChange={(e) => set("type", e.target.value as LessonType)} className={inputClass}>
-            <option value="TEXT">Text</option>
+            <option value="TEXT">{t("Văn bản", "Text")}</option>
             <option value="VIDEO">Video</option>
           </select>
         </div>
         <div>
           <label htmlFor={`${prefix}-dur`} className={labelClass}>
-            Minutes
+            {t("Số phút", "Minutes")}
           </label>
           <input id={`${prefix}-dur`} type="number" min={0} value={form.duration} onChange={(e) => set("duration", Number(e.target.value))} className={inputClass} />
         </div>
@@ -189,42 +192,42 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor={`${prefix}-url`} className={labelClass}>
-              Video URL (YouTube or MP4 link)
+              {t("URL video (YouTube hoặc liên kết MP4)", "Video URL (YouTube or MP4 link)")}
             </label>
             <input id={`${prefix}-url`} value={form.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} disabled={Boolean(file)} className={inputClass} />
           </div>
           {!lesson && (
             <div>
               <label htmlFor={`${prefix}-file`} className={labelClass}>
-                ...or upload a video file
+                {t("...hoặc tải tệp video lên", "...or upload a video file")}
               </label>
-              <input id={`${prefix}-file`} type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white" />
+              <input id={`${prefix}-file`} type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block w-full text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white" />
             </div>
           )}
         </div>
       )}
       <div>
         <label htmlFor={`${prefix}-desc`} className={labelClass}>
-          Short description
+          {t("Mô tả ngắn", "Short description")}
         </label>
         <input id={`${prefix}-desc`} value={form.description} onChange={(e) => set("description", e.target.value)} className={inputClass} />
       </div>
       <div>
         <label htmlFor={`${prefix}-content`} className={labelClass}>
-          Lesson content / transcript (the AI tutor answers from this text)
+          {t("Nội dung / bản ghi bài học (Gia sư AI dựa vào văn bản này để trả lời)", "Lesson content / transcript (the AI Tutor uses this text to answer)")}
         </label>
-        <textarea id={`${prefix}-content`} rows={8} value={form.content} onChange={(e) => set("content", e.target.value)} placeholder="Write the lesson. Separate paragraphs with a blank line." className={inputClass} />
+        <textarea id={`${prefix}-content`} rows={8} value={form.content} onChange={(e) => set("content", e.target.value)} placeholder={t("Viết nội dung bài học. Ngăn cách các đoạn bằng một dòng trống.", "Write lesson content. Separate paragraphs with a blank line.")} className={inputClass} />
       </div>
-      <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-        <input type="checkbox" checked={form.isFree} onChange={(e) => set("isFree", e.target.checked)} className="h-4 w-4 accent-blue-600" />
-        Free preview (visible without enrolling)
+      <label className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
+        <input type="checkbox" checked={form.isFree} onChange={(e) => set("isFree", e.target.checked)} className="h-4 w-4 accent-teal-600" />
+        {t("Học thử miễn phí (hiển thị khi chưa đăng ký)", "Free preview (visible without enrolling)")}
       </label>
       <div className="flex gap-2">
         <button type="submit" className="btn-primary" disabled={save.isPending}>
-          {save.isPending ? "Saving..." : "Save lesson"}
+          {save.isPending ? t("Đang lưu...", "Saving...") : t("Lưu bài học", "Save lesson")}
         </button>
         <button type="button" className="btn-secondary" onClick={onDone}>
-          Cancel
+          {t("Hủy", "Cancel")}
         </button>
       </div>
     </form>
@@ -232,6 +235,7 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
 }
 
 function SectionBlock({ section, index, total, onMove, onChanged }: { section: Section; index: number; total: number; onMove: (direction: -1 | 1) => void; onChanged: () => void }) {
+  const { t } = useLanguage();
   const [editing, setEditing] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(section.title);
@@ -239,7 +243,7 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
   const mutate = useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onSuccess: onChanged,
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   const done = () => {
@@ -248,8 +252,8 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="flex flex-wrap items-center gap-2 bg-slate-50 px-4 py-3">
+    <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+      <div className="flex flex-wrap items-center gap-2 bg-stone-50 px-4 py-3">
         {renaming ? (
           <form
             className="flex flex-1 gap-2"
@@ -260,34 +264,34 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
             }}
           >
             <label htmlFor={`sec-${section.id}`} className="sr-only">
-              Section title
+              {t("Tiêu đề chương", "Section title")}
             </label>
             <input id={`sec-${section.id}`} value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} autoFocus />
             <button type="submit" className="btn-primary !px-3">
-              Save
+              {t("Lưu", "Save")}
             </button>
           </form>
         ) : (
-          <h3 className="flex-1 font-bold text-slate-800">
+          <h3 className="flex-1 font-bold text-zinc-800">
             {index + 1}. {section.title}
           </h3>
         )}
         <div className="flex gap-1">
-          <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-white disabled:opacity-30" aria-label="Move section up" disabled={index === 0} onClick={() => onMove(-1)}>
+          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-white disabled:opacity-30" aria-label={t("Chuyển chương lên", "Move section up")} disabled={index === 0} onClick={() => onMove(-1)}>
             <ChevronUp className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-white disabled:opacity-30" aria-label="Move section down" disabled={index === total - 1} onClick={() => onMove(1)}>
+          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-white disabled:opacity-30" aria-label={t("Chuyển chương xuống", "Move section down")} disabled={index === total - 1} onClick={() => onMove(1)}>
             <ChevronDown className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-white" aria-label="Rename section" onClick={() => setRenaming((r) => !r)}>
+          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-white" aria-label={t("Đổi tên chương", "Rename section")} onClick={() => setRenaming((r) => !r)}>
             <Pencil className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-2 text-red-500 hover:bg-white" aria-label="Delete section" onClick={() => window.confirm(`Delete section "${section.title}" and all its lessons?`) && mutate.mutate(() => api.delete(`/sections/${section.id}`))}>
+          <button type="button" className="rounded-lg p-2 text-red-500 hover:bg-white" aria-label={t("Xóa chương", "Delete section")} onClick={() => window.confirm(`${t("Xóa chương", "Delete section")} "${section.title}" ${t("và tất cả bài học trong chương này?", "and all its lessons?")}`) && mutate.mutate(() => api.delete(`/sections/${section.id}`))}>
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-stone-100">
         {section.lessons.map((lesson) => (
           <li key={lesson.id} className="px-4 py-3">
             {editing === lesson.id ? (
@@ -296,20 +300,20 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
               <QuizEditor lessonId={lesson.id} lessonTitle={lesson.title} onDone={done} />
             ) : (
               <div className="flex items-center gap-3 text-sm">
-                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-blue-600" /> : lesson.type === "QUIZ" ? <ListChecks className="h-4 w-4 shrink-0 text-blue-600" /> : <FileText className="h-4 w-4 shrink-0 text-blue-600" />}
-                <span className="min-w-0 flex-1 truncate text-slate-700">{lesson.title}</span>
-                {lesson.isFree && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Free</span>}
-                {!lesson.content && lesson.type !== "QUIZ" && <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline">No text for AI</span>}
-                <span className="text-xs text-slate-400">{lesson.duration || 0} min</span>
+                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-teal-600" /> : lesson.type === "QUIZ" ? <ListChecks className="h-4 w-4 shrink-0 text-teal-600" /> : <FileText className="h-4 w-4 shrink-0 text-teal-600" />}
+                <span className="min-w-0 flex-1 truncate text-zinc-700">{lesson.title}</span>
+                {lesson.isFree && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{t("Học thử", "Preview")}</span>}
+                {!lesson.content && lesson.type !== "QUIZ" && <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline">{t("Chưa có nội dung cho AI", "No content for AI Tutor")}</span>}
+                <span className="text-xs text-zinc-400">{lesson.duration || 0} {t("phút", "min")}</span>
                 {lesson.type === "QUIZ" && (
-                  <button type="button" className="rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50" onClick={() => setEditing(`quiz:${lesson.id}`)}>
-                    Edit questions
+                  <button type="button" className="rounded-lg px-2 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-50" onClick={() => setEditing(`quiz:${lesson.id}`)}>
+                    {t("Sửa câu hỏi", "Edit questions")}
                   </button>
                 )}
-                <button type="button" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label={`Edit ${lesson.title}`} onClick={() => setEditing(lesson.id)}>
+                <button type="button" className="rounded-lg p-1.5 text-zinc-500 hover:bg-stone-100" aria-label={`${t("Chỉnh sửa", "Edit")} ${lesson.title}`} onClick={() => setEditing(lesson.id)}>
                   <Pencil className="h-4 w-4" />
                 </button>
-                <button type="button" className="rounded-lg p-1.5 text-red-500 hover:bg-red-50" aria-label={`Delete ${lesson.title}`} onClick={() => window.confirm(`Delete lesson "${lesson.title}"?`) && mutate.mutate(() => api.delete(`/lessons/${lesson.id}`))}>
+                <button type="button" className="rounded-lg p-1.5 text-red-500 hover:bg-red-50" aria-label={`${t("Xóa", "Delete")} ${lesson.title}`} onClick={() => window.confirm(`${t("Xóa bài học", "Delete lesson")} "${lesson.title}"?`) && mutate.mutate(() => api.delete(`/lessons/${lesson.id}`))}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -320,8 +324,8 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
           {editing === "new" ? (
             <LessonForm sectionId={section.id} nextPosition={section.lessons.length} onDone={done} />
           ) : (
-            <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-900" onClick={() => setEditing("new")}>
-              <Plus className="h-4 w-4" /> Add lesson
+            <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-900" onClick={() => setEditing("new")}>
+              <Plus className="h-4 w-4" /> {t("Thêm bài học", "Add lesson")}
             </button>
           )}
         </li>
@@ -331,6 +335,7 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
 }
 
 export default function CourseEditor() {
+  const { t } = useLanguage();
   const { id } = useParams();
   const isNew = !id || id === "new";
   const navigate = useNavigate();
@@ -358,7 +363,7 @@ export default function CourseEditor() {
       await Promise.all(ids.map((sectionId, order) => api.patch(`/sections/${sectionId}`, { order })));
     },
     onSuccess: refresh,
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   const addSection = useMutation({
@@ -367,25 +372,25 @@ export default function CourseEditor() {
       setSectionTitle("");
       refresh();
     },
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   if (!isNew && course.isLoading) return <Loading />;
-  if (!isNew && (course.error || !course.data)) return <ErrorBox message={apiError(course.error, "Course not found.")} />;
-  if (!isNew && course.data && !course.data.access.canManage) return <ErrorBox message="You can only edit your own courses." />;
+  if (!isNew && (course.error || !course.data)) return <ErrorBox message={apiError(course.error, t("Không tìm thấy khóa học.", "Course not found."))} />;
+  if (!isNew && course.data && !course.data.access.canManage) return <ErrorBox message={t("Bạn chỉ có thể chỉnh sửa khóa học của mình.", "You can only edit your own courses.")} />;
 
   return (
     <div className="space-y-6">
-      <Link to="/studio/courses" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-900">
-        <ArrowLeft className="h-4 w-4" /> All courses
+      <Link to="/studio/courses" className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-900">
+        <ArrowLeft className="h-4 w-4" /> {t("Tất cả khóa học", "All courses")}
       </Link>
       <PageHeader
-        eyebrow="Course editor"
-        title={isNew ? "New course" : course.data!.title}
+        eyebrow={t("Chỉnh sửa khóa học", "Edit course")}
+        title={isNew ? t("Khóa học mới", "New course") : course.data!.title}
         actions={
           !isNew && (
             <Link to={`/courses/${id}`} className="btn-secondary gap-2">
-              <Eye className="h-4 w-4" /> Preview
+              <Eye className="h-4 w-4" /> {t("Xem trước", "Preview")}
             </Link>
           )
         }
@@ -402,7 +407,7 @@ export default function CourseEditor() {
 
       {!isNew && course.data && (
         <section className="space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">Curriculum</h2>
+          <h2 className="text-lg font-bold text-zinc-900">{t("Giáo trình", "Curriculum")}</h2>
           {course.data.sections.map((section, i) => (
             <SectionBlock key={section.id} section={section} index={i} total={course.data!.sections.length} onMove={(direction) => move.mutate({ index: i, direction })} onChanged={refresh} />
           ))}
@@ -414,11 +419,11 @@ export default function CourseEditor() {
             }}
           >
             <label htmlFor="new-section" className="sr-only">
-              New section title
+              {t("Tên chương mới", "New section title")}
             </label>
-            <input id="new-section" value={sectionTitle} onChange={(e) => setSectionTitle(e.target.value)} placeholder="New section title, e.g. Getting started" className={inputClass} />
+            <input id="new-section" value={sectionTitle} onChange={(e) => setSectionTitle(e.target.value)} placeholder={t("Tên chương mới, ví dụ: Bắt đầu học", "New section title, e.g. Getting started")} className={inputClass} />
             <button type="submit" className="btn-primary shrink-0 gap-1" disabled={addSection.isPending}>
-              <Plus className="h-4 w-4" /> Add section
+              <Plus className="h-4 w-4" /> {t("Thêm chương", "Add section")}
             </button>
           </form>
         </section>

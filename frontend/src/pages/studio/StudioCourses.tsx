@@ -6,8 +6,10 @@ import api, { apiError } from "@/lib/api";
 import type { CourseCard } from "@/lib/types";
 import { EmptyState, ErrorBox, LevelBadge, Loading, PageHeader } from "@/components/common";
 import { formatDate, formatPrice } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n";
 
 export default function StudioCourses() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ["studio-courses"], queryFn: async () => (await api.get<CourseCard[]>("/courses/teacher/me")).data });
 
@@ -19,70 +21,70 @@ export default function StudioCourses() {
   const togglePublish = useMutation({
     mutationFn: (c: CourseCard) => api.patch(`/courses/${c.id}`, { isPublished: !c.isPublished }),
     onSuccess: (_r, c) => {
-      toast.success(c.isPublished ? "Moved to draft" : "Published");
+      toast.success(c.isPublished ? t("Đã chuyển sang bản nháp", "Moved to draft") : t("Đã xuất bản", "Published"));
       refresh();
     },
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/courses/${id}`),
     onSuccess: () => {
-      toast.success("Course deleted");
+      toast.success(t("Đã xóa khóa học", "Course deleted"));
       refresh();
     },
-    onError: (err) => toast.error(apiError(err)),
+    onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
   });
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Studio"
-        title="Courses"
+        title={t("Khóa học", "Courses")}
         actions={
           <Link to="/studio/courses/new" className="btn-primary gap-2">
-            <Plus className="h-4 w-4" /> New course
+            <Plus className="h-4 w-4" /> {t("Khóa học mới", "New course")}
           </Link>
         }
       />
       {isLoading ? (
         <Loading />
       ) : error ? (
-        <ErrorBox message={apiError(error)} />
+        <ErrorBox message={apiError(error, t("Không thể tải dữ liệu. Vui lòng thử lại.", "Could not load data. Please try again."))} />
       ) : !data?.length ? (
-        <EmptyState title="No courses yet">Click "New course" to create one.</EmptyState>
+        <EmptyState title={t("Chưa có khóa học", "No courses yet")}>{t("Chọn “Khóa học mới” để bắt đầu.", "Select “New course” to get started.")}</EmptyState>
       ) : (
         <ul className="space-y-3">
           {data.map((c) => (
             <li key={c.id} className="card flex flex-col gap-4 !p-4 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-bold text-slate-900">{c.title}</h2>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.isPublished ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{c.isPublished ? "Published" : "Draft"}</span>
+                  <h2 className="font-bold text-zinc-900">{c.title}</h2>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.isPublished ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{c.isPublished ? t("Đã xuất bản", "Published") : t("Bản nháp", "Draft")}</span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
                   <LevelBadge level={c.level} />
-                  <span>{c._count.sections} sections</span>
-                  <span>{c._count.enrollments} students</span>
+                  <span>{c._count.sections} {t("chương", "sections")}</span>
+                  <span>{c._count.enrollments} {t("học viên", "students")}</span>
                   <span>{formatPrice(c.price)}</span>
-                  <span>Updated {formatDate(c.updatedAt)}</span>
-                  {c.teacher && <span>by {c.teacher.name}</span>}
+                  <span>{t("Cập nhật", "Updated")} {formatDate(c.updatedAt)}</span>
+                  {c.teacher && <span>{t("bởi", "by")} {c.teacher.name}</span>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="btn-secondary !px-3" onClick={() => togglePublish.mutate(c)} disabled={togglePublish.isPending}>
-                  {c.isPublished ? "Unpublish" : "Publish"}
+                  {c.isPublished ? t("Gỡ xuất bản", "Unpublish") : t("Xuất bản", "Publish")}
                 </button>
-                <Link to={`/courses/${c.id}`} className="btn-secondary !px-3" aria-label={`Preview ${c.title}`}>
+                <Link to={`/courses/${c.id}`} className="btn-secondary !px-3" aria-label={`${t("Xem trước", "Preview")} ${c.title}`}>
                   <Eye className="h-4 w-4" />
                 </Link>
-                <Link to={`/studio/courses/${c.id}`} className="btn-secondary !px-3" aria-label={`Edit ${c.title}`}>
+                <Link to={`/studio/courses/${c.id}`} className="btn-secondary !px-3" aria-label={`${t("Chỉnh sửa", "Edit")} ${c.title}`}>
                   <Pencil className="h-4 w-4" />
                 </Link>
                 <button
                   type="button"
                   className="btn-secondary !px-3 text-red-600"
-                  aria-label={`Delete ${c.title}`}
-                  onClick={() => window.confirm(`Delete "${c.title}"? Enrollments and progress will be removed too.`) && remove.mutate(c.id)}
+                  aria-label={`${t("Xóa", "Delete")} ${c.title}`}
+                  onClick={() => window.confirm(`${t("Xóa", "Delete")} "${c.title}"? ${t("Học viên và tiến độ cũng sẽ bị xóa.", "Enrollments and progress will also be removed.")}`) && remove.mutate(c.id)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
