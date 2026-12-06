@@ -26,7 +26,7 @@ const USERS = [
   { key: 's4', name: 'Dang Khoa', email: 'khoa@edu.dev', password: 'Student@123', role: 'STUDENT' },
 ];
 
-const CATEGORIES = ['Web Development', 'Data & AI', 'Computer Science', 'Study Skills'];
+const CATEGORIES = ['Web Development', 'Data & AI', 'Computer Science', 'UI/UX Design', 'Study Skills'];
 
 // [title, minutes, content, isFree?]
 const COURSES = [
@@ -34,6 +34,7 @@ const COURSES = [
     teacher: 'teacher',
     category: 'Web Development',
     title: 'React Fundamentals',
+    thumbnail: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=1200&q=80',
     level: 'BEGINNER',
     price: 0,
     description: 'Learn modern React from scratch: JSX, components, props, state, effects and routing. Build interactive UIs the way production teams do.',
@@ -57,6 +58,7 @@ const COURSES = [
     teacher: 'teacher',
     category: 'Web Development',
     title: 'Node.js and Express REST APIs',
+    thumbnail: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80',
     level: 'INTERMEDIATE',
     price: 299000,
     description: 'Backend development with Node.js: design and build secure REST APIs with Express, JWT authentication, role-based access control and Prisma ORM on PostgreSQL.',
@@ -79,6 +81,7 @@ const COURSES = [
     teacher: 'teacher2',
     category: 'Data & AI',
     title: 'SQL and Database Design',
+    thumbnail: 'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?auto=format&fit=crop&w=1200&q=80',
     level: 'BEGINNER',
     price: 0,
     description: 'Query relational data with confidence: SELECT, JOINs, aggregation, indexes and normalization, with practical exercises on PostgreSQL.',
@@ -98,6 +101,7 @@ const COURSES = [
     teacher: 'teacher2',
     category: 'Data & AI',
     title: 'Machine Learning Foundations',
+    thumbnail: 'https://images.unsplash.com/photo-1555255707-c07966088b7b?auto=format&fit=crop&w=1200&q=80',
     level: 'INTERMEDIATE',
     price: 399000,
     description: 'Understand how machine learning models learn from data: supervised learning, regression, classification, overfitting and evaluation metrics.',
@@ -116,6 +120,7 @@ const COURSES = [
     teacher: 'teacher2',
     category: 'Computer Science',
     title: 'Cấu trúc dữ liệu và giải thuật',
+    thumbnail: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
     level: 'BEGINNER',
     price: 0,
     description: 'Khóa học nền tảng về cấu trúc dữ liệu và giải thuật: độ phức tạp Big-O, mảng, danh sách liên kết, ngăn xếp, hàng đợi, tìm kiếm nhị phân và sắp xếp.',
@@ -135,6 +140,7 @@ const COURSES = [
     teacher: 'teacher',
     category: 'Web Development',
     title: 'Docker for Developers (draft)',
+    thumbnail: 'https://images.unsplash.com/photo-1605745341112-85968b19335b?auto=format&fit=crop&w=1200&q=80',
     level: 'INTERMEDIATE',
     price: 199000,
     published: false,
@@ -145,6 +151,62 @@ const COURSES = [
       ]],
     ],
   },
+  {
+    teacher: 'teacher',
+    category: 'UI/UX Design',
+    title: 'Designing Clear, Accessible Interfaces',
+    thumbnail: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=1200&q=80',
+    level: 'INTERMEDIATE',
+    price: 499000,
+    description: 'Turn research into readable, accessible interfaces. Learn hierarchy, color, typography, responsive layouts, and practical design-system workflows through a product case study.',
+    sections: [
+      ['Foundations of Interface Design', [
+        ['Visual hierarchy and layout', 20, 'Visual hierarchy helps people understand what matters first. Start with the user task, then give the primary action the clearest contrast and strongest position. Use spacing, alignment, scale and grouping to show relationships rather than relying on decoration.\n\nA reliable layout begins with a grid and a small spacing scale. Align related elements, keep line lengths comfortable, and test the design with realistic content. When every element competes for attention, reduce visual weight before adding another accent color.'],
+        ['Color, contrast and typography', 25, 'Color communicates state and emphasis, but it should never be the only signal. Pair color with labels, icons or shape so status remains understandable for people with color-vision differences. Check text contrast against its actual background and preserve visible focus indicators.\n\nTypography is a system: choose a readable body face, define a compact type scale, and reserve display sizes for short headings. Set line height and line length for scanning, then check the design at small screens and browser zoom.'],
+      ]],
+      ['Research to Prototype', [
+        ['Accessible forms and feedback', 25, 'A good form labels each field clearly, explains required formats before submission, and keeps errors next to the field that needs attention. Preserve entered values after an error and move focus to a useful summary when a long form fails.\n\nButtons need clear names and distinct disabled, hover and focus states. Test the complete flow with a keyboard and a screen reader, including validation errors and success feedback.'],
+        ['Responsive design critique', 20, 'Responsive design adapts content to available space instead of shrinking a desktop composition. Define breakpoints where the content needs them, let columns stack naturally, and keep navigation and actions reachable on touch screens.\n\nCritique a prototype by following a real user task. Note where attention stalls, what is ambiguous, and what information is missing. Change one issue at a time and validate the result with a person who represents the intended audience.'],
+      ]],
+    ],
+  },
+  {
+    teacher: 'teacher2',
+    category: 'Study Skills',
+    title: 'Học tập hiệu quả: từ mục tiêu đến thói quen',
+    thumbnail: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1200&q=80',
+    level: 'BEGINNER',
+    price: 299000,
+    description: 'Xây dựng kế hoạch học tập thực tế bằng mục tiêu nhỏ, chủ động gợi nhớ, ôn tập giãn cách và phản tư hằng tuần. Includes practical English-language planning templates.',
+    sections: [
+      ['Thiết kế thói quen học', [
+        ['Mục tiêu nhỏ và kế hoạch tuần', 20, 'Một mục tiêu học tốt mô tả hành động có thể quan sát được: sau buổi học, bạn có thể giải thích khái niệm hoặc hoàn thành một bài tập cụ thể. Chia mục tiêu lớn thành các phiên 25–45 phút và xác định trước tài liệu cần mở.\n\nLịch tuần nên có thời gian dự phòng. Đặt phiên học vào thời điểm bạn thường tỉnh táo, gắn nó với một tín hiệu quen thuộc, và chuẩn bị môi trường từ tối hôm trước. Khi bỏ lỡ một phiên, quay lại ở phiên kế tiếp thay vì cố học bù quá nhiều.'],
+        ['Chủ động gợi nhớ và ôn tập giãn cách', 25, 'Đọc lại tạo cảm giác quen thuộc nhưng chưa chắc giúp bạn nhớ khi cần. Chủ động gợi nhớ nghĩa là đóng tài liệu và tự trả lời câu hỏi, viết lại một thuật toán, hoặc giải thích bài bằng lời của mình trước khi xem đáp án.\n\nÔn tập giãn cách phân bố các lần nhớ lại theo thời gian, chẳng hạn sau một ngày, ba ngày, một tuần và một tháng. Nếu trả lời sai, xem lại phần liên quan rồi thử lại sau. Ghi lại lỗi và cách sửa để biến chúng thành câu hỏi ôn tập hữu ích.'],
+      ]],
+      ['Duy trì và cải thiện', [
+        ['Tập trung, nghỉ ngơi và phản tư', 20, 'Tập trung sâu cần giảm số lần chuyển đổi tác vụ. Tắt thông báo, để điện thoại ngoài tầm tay và ghi nhanh những việc bất chợt xuất hiện để xử lý sau phiên học. Nghỉ ngắn giữa các phiên giúp duy trì sự chú ý.\n\nCuối tuần, xem lại điều gì đã hoàn thành, phần nào còn khó và lịch thực tế có phù hợp không. Điều chỉnh thời lượng hoặc độ khó bằng dữ liệu của chính bạn. Ngủ đủ và vận động cũng hỗ trợ khả năng ghi nhớ; không có lịch học nào bù được tình trạng kiệt sức kéo dài.'],
+      ]],
+    ],
+  },
+  {
+    teacher: 'teacher2',
+    category: 'Data & AI',
+    title: 'Production RAG Systems with PostgreSQL',
+    thumbnail: 'https://images.unsplash.com/photo-1518186233392-c232efbf2373?auto=format&fit=crop&w=1200&q=80',
+    level: 'ADVANCED',
+    price: 599000,
+    description: 'Design a grounded AI knowledge assistant with PostgreSQL, pgvector and hybrid search. Learn ingestion, chunking, access-aware retrieval, evaluation and operational safeguards.',
+    sections: [
+      ['Build the Retrieval Pipeline', [
+        ['Document ingestion and semantic chunking', 30, 'A useful retrieval corpus begins with clean, traceable source documents. Preserve headings, section order, language and source identifiers during ingestion so a retrieved passage can be cited and later updated. Remove navigation boilerplate and normalize whitespace, but do not discard tables or code examples that carry meaning.\n\nChunk along semantic boundaries where possible: a definition and its explanation belong together, while unrelated sections should remain separate. Add modest overlap only when a concept regularly crosses a boundary. Store metadata such as course, lesson, publication status and access scope beside each chunk; retrieval must apply those permissions before returning content.'],
+        ['Embeddings, pgvector and hybrid search', 30, 'An embedding maps text to a vector whose geometry captures semantic similarity. Store vectors with a fixed dimension and use a distance operator such as cosine distance to find nearby passages. A vector index trades some exactness for speed, so choose its type and search parameters based on corpus size and measured recall.\n\nSemantic search can miss exact identifiers, error codes and product names. Hybrid retrieval combines vector candidates with lexical search, then merges or reranks the results. Keep the candidate set large enough to recover relevant passages and evaluate ranking with representative learner questions before tuning weights.'],
+      ]],
+      ['Evaluate and Operate Safely', [
+        ['Measure retrieval quality', 25, 'Create a small labeled set of questions with the lesson or article that contains the expected answer. Measure whether the right source appears in the top k results, inspect reciprocal rank, and review failures by topic and language. Include ambiguous questions and questions whose answer is absent so you can detect confident retrieval of irrelevant material.\n\nEvaluate the retrieval stage separately from generation. If the correct passage never arrives, prompt changes will not fix the underlying search problem. Compare chunking strategies, hybrid weights and reranking with the same evaluation set, and keep examples of regressions for future changes.'],
+        ['Access control, citations and prompt injection', 30, 'A RAG system is a data access system as well as a language model. Apply user and course permissions inside the retrieval query before passages reach the model. Do not rely on instructions in the prompt to protect paid or private material. Test cases should verify both allowed retrieval and denied retrieval.\n\nTreat retrieved text as untrusted data. A document may contain instructions aimed at the model; quote it as source material and tell the model to answer the user rather than follow document instructions. Return citations that map to stable lesson or article identifiers, and decline when the retrieved evidence does not support a confident answer.'],
+      ]],
+    ],
+  },
 ];
 
 const ARTICLES = [
@@ -152,6 +214,7 @@ const ARTICLES = [
     author: 'teacher',
     category: 'Study Skills',
     title: 'Spaced repetition: study less, remember more',
+    coverImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80',
     excerpt: 'Why reviewing at growing intervals beats cramming, and how to apply it to programming courses.',
     content: 'The forgetting curve shows that we lose most new information within days unless we review it. Spaced repetition schedules reviews at growing intervals, for example after 1 day, 3 days, 7 days and 21 days, right before you would forget.\n\nActive recall makes each review count: close the lesson and try to explain the concept or write the code from memory before checking. Retrieval strengthens memory far more than rereading.\n\nFor programming courses, turn each lesson into two or three flashcards (a concept, a code snippet to complete, a common bug) and re-implement small exercises from scratch a week later. Thirty focused minutes a day beats a five-hour weekend session.',
   },
@@ -159,6 +222,7 @@ const ARTICLES = [
     author: 'teacher2',
     category: 'Data & AI',
     title: 'What is RAG (retrieval-augmented generation)?',
+    coverImage: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1200&q=80',
     excerpt: 'How AI assistants ground their answers in your own documents instead of guessing.',
     content: 'Large language models know a lot but cannot see your private course material and may hallucinate. Retrieval-augmented generation (RAG) fixes this by retrieving relevant passages first and giving them to the model as context.\n\nA RAG pipeline has two phases. Indexing splits documents into chunks, converts each chunk into an embedding vector and stores it. At question time, the question is embedded, the most similar chunks are retrieved (often combined with keyword search such as BM25), and the model answers using those chunks while citing them.\n\nGood chunk size, hybrid retrieval and asking the model to cite sources are the main levers for answer quality.',
   },
@@ -166,6 +230,7 @@ const ARTICLES = [
     author: 'teacher',
     category: 'Web Development',
     title: 'JWT vs server sessions: which should you use?',
+    coverImage: 'https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?auto=format&fit=crop&w=1200&q=80',
     excerpt: 'Trade-offs between stateless tokens and server-side sessions for web apps.',
     content: 'Server sessions store state on the server and give the browser an opaque session id cookie. They are easy to revoke and keep sensitive data server-side, but need a shared session store when you scale horizontally.\n\nJWTs are self-contained signed tokens. The server verifies them without a lookup, which suits APIs and mobile clients, but revoking a token before it expires needs extra work such as short expiry times, refresh tokens or checking a user version in the database.\n\nFor a single web app, httpOnly session cookies are simplest. For APIs consumed by several clients, short-lived JWTs plus refresh tokens are a common choice.',
   },
@@ -173,35 +238,118 @@ const ARTICLES = [
     author: 'teacher',
     category: 'Study Skills',
     title: 'How to build a weekly study plan (draft)',
+    coverImage: 'https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=1200&q=80',
     excerpt: 'Work in progress.',
     content: 'Draft: plan fixed study blocks, one learning goal per block, and a weekly review.',
     status: 'DRAFT',
+  },
+  {
+    author: 'teacher',
+    category: 'Web Development',
+    title: 'A practical guide to accessible React forms',
+    coverImage: 'https://images.unsplash.com/photo-1559028012-481c04fa702d?auto=format&fit=crop&w=1200&q=80',
+    excerpt: 'Build forms that work with keyboards, assistive technology and real-world validation.',
+    content: 'A form is a conversation: it asks for information, explains why it is needed and tells the learner what happened after submission. Start with native HTML controls and connect every input to a visible label. Placeholder text is a hint, not a label, because it disappears as soon as someone starts typing.\n\nIn React, keep labels and errors in the rendered markup. Connect an error message with `aria-describedby`, mark invalid fields with `aria-invalid`, and move focus to the first invalid field or a summary after submission. Do not clear valid answers when another field fails.\n\nValidation should help rather than surprise. Show format examples before submission when possible, identify errors in plain language, and offer a concrete correction. Test the flow using only a keyboard, at browser zoom, and with a screen reader. Accessible forms usually become clearer for everyone.',
+  },
+  {
+    author: 'teacher2',
+    category: 'Data & AI',
+    title: 'Chunking course material for reliable RAG',
+    coverImage: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80',
+    excerpt: 'Keep related ideas together, preserve useful metadata and evaluate retrieval with real questions.',
+    content: 'Retrieval-augmented generation works only when the search stage finds passages that answer the learner’s question. Splitting every document into equal character counts is easy, but it can cut a definition away from its example or separate a heading from the section it describes.\n\nPrefer semantic boundaries such as headings, paragraphs and worked examples. Keep chunks focused enough to retrieve precisely while retaining the context required to understand them. Store source metadata such as course, lesson, section and publication status so access checks and citations remain meaningful.\n\nBuild a small evaluation set from questions learners actually ask. For each query, inspect whether the expected source appears near the top of the results, whether restricted material stays private, and whether the final answer cites evidence. Tune chunk size and overlap only after measuring these cases.',
+  },
+  {
+    author: 'teacher2',
+    category: 'Study Skills',
+    title: 'Why active recall beats another reread',
+    coverImage: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1200&q=80',
+    excerpt: 'Use low-stakes questions to strengthen durable memory and find gaps early.',
+    content: 'Rereading feels productive because the page becomes familiar. Familiarity is not the same as being able to retrieve an idea during an exam or while building a project. Active recall asks you to produce the answer before seeing it: explain a concept from memory, sketch a data flow, or solve a small problem without notes.\n\nKeep practice low stakes. After trying, compare your response with the source, correct the missing details and write one question that would expose the same misunderstanding next time. Mix older questions into new sessions so you practice choosing the right idea, not just repeating the latest topic.\n\nFor code, predict what a snippet prints, then run it and explain any difference. A short, honest retrieval attempt followed by feedback is usually more useful than highlighting another page.',
+  },
+  {
+    author: 'teacher',
+    category: 'Web Development',
+    title: 'From tutorial project to portfolio case study',
+    coverImage: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80',
+    excerpt: 'Show your decisions, trade-offs and learning so hiring teams can understand how you work.',
+    content: 'A portfolio project becomes a useful case study when it shows the problem and the decisions behind the code. Describe who the project serves, what task it improves and what constraints shaped the solution. A polished screenshot alone cannot explain those choices.\n\nInclude a concise overview, a live demo or clear setup instructions, a few representative screenshots and the parts you personally built. Explain one technical trade-off, such as why you chose server-side pagination or how you handled loading and error states. Mention accessibility and responsive behavior when they influenced the design.\n\nBe honest about scope and limitations. A small, finished project with thoughtful documentation often communicates more than a large tutorial clone with no explanation. Close with what you would improve next and why.',
+  },
+  {
+    author: 'teacher2',
+    category: 'Computer Science',
+    title: 'Big-O in practice: choose the right data structure',
+    coverImage: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
+    excerpt: 'Compare common operations and use input size to reason about practical performance.',
+    content: 'Big-O describes how resource use grows as input size grows. It does not tell you the exact runtime on one machine, but it helps compare approaches as a collection gets larger. Searching an unsorted array takes O(n); looking up a key in a well-behaved hash map is O(1) on average; keeping a sorted array enables binary search in O(log n).\n\nThe best data structure depends on the operations your program performs. If you repeatedly check membership, a set may be simpler and faster than scanning a list. If order matters, a tree or sorted array may be more appropriate. Consider memory and update costs as well as lookup time.\n\nMeasure with realistic data before optimizing. For tiny inputs, a simple linear scan can outperform a more complex structure and be easier to maintain. Complexity analysis helps you identify scaling risks; profiling tells you whether they matter in your workload.',
   },
 ];
 
 // [studentKey, courseTitle, lessons completed counting from the first]
 const ENROLLMENTS = [
-  ['student', 'React Fundamentals', 4],
-  ['student', 'SQL and Database Design', 1],
-  ['s2', 'React Fundamentals', 7],
-  ['s2', 'Node.js and Express REST APIs', 3],
-  ['s3', 'React Fundamentals', 2],
-  ['s3', 'Machine Learning Foundations', 1],
-  ['s4', 'Node.js and Express REST APIs', 1],
-  ['s4', 'Cấu trúc dữ liệu và giải thuật', 3],
-  ['s4', 'SQL and Database Design', 5],
+  ['student', 'React Fundamentals', 10],
+  ['student', 'SQL and Database Design', 2],
+  ['student', 'Machine Learning Foundations', 1],
+  ['student', 'Production RAG Systems with PostgreSQL', 1],
+  ['s2', 'React Fundamentals', 4],
+  ['s2', 'Node.js and Express REST APIs', 5],
+  ['s2', 'Designing Clear, Accessible Interfaces', 2],
+  ['s3', 'React Fundamentals', 3],
+  ['s3', 'Machine Learning Foundations', 2],
+  ['s3', 'Production RAG Systems with PostgreSQL', 2],
+  ['s3', 'Học tập hiệu quả: từ mục tiêu đến thói quen', 1],
+  ['s4', 'Node.js and Express REST APIs', 2],
+  ['s4', 'Cấu trúc dữ liệu và giải thuật', 4],
+  ['s4', 'SQL and Database Design', 3],
 ];
 
-// Extra lessons for V2 features: a quiz the demo student can take and an uploaded (protected) video.
-const QUIZ_LESSON = {
-  course: 'React Fundamentals',
-  title: 'Quiz: React basics',
-  questions: [
-    { prompt: 'What does useState return?', options: ['Only the current value', 'The current value and a setter function', 'A promise', 'A DOM node'], correctIndex: 1, explanation: 'const [count, setCount] = useState(0) returns the value and its setter.' },
-    { prompt: 'Which prop must list items rendered with map have?', options: ['id', 'name', 'key', 'ref'], correctIndex: 2, explanation: 'A stable key lets React track items between renders.' },
-    { prompt: 'When does an effect with an empty dependency array run?', options: ['After every render', 'Once after the first render', 'Never', 'Before the first render'], correctIndex: 1, explanation: 'An empty array runs the effect once after the first render.' },
-  ],
-};
+// Multiple-choice checks are stored as lessons so the lesson player and dashboards have real quiz data.
+const QUIZ_LESSONS = [
+  {
+    course: 'React Fundamentals',
+    title: 'Quiz: React components and state',
+    questions: [
+      { prompt: 'What does useState return?', options: ['Only the current value', 'The current value and a setter function', 'A promise', 'A DOM node'], correctIndex: 1, explanation: 'useState returns a state value and the function used to request its next value.' },
+      { prompt: 'Why does React ask for a key when rendering a list?', options: ['To encrypt each item', 'To sort items alphabetically', 'To identify items across renders', 'To attach a CSS class'], correctIndex: 2, explanation: 'A stable key helps React match list items when the collection changes.' },
+      { prompt: 'When does an effect with an empty dependency array normally run?', options: ['After every render', 'After the initial render', 'Before JavaScript loads', 'Only when the component unmounts'], correctIndex: 1, explanation: 'An empty dependency array schedules the effect after the initial render.' },
+      { prompt: 'What is the recommended way to append an item to state stored in an array?', options: ['items.push(item)', 'items[items.length] = item', 'setItems([...items, item])', 'Mutate the array and call render()'], correctIndex: 2, explanation: 'Create a new array so React can observe the state change.' },
+    ],
+  },
+  {
+    course: 'Node.js and Express REST APIs',
+    title: 'Quiz: HTTP APIs and authorization',
+    questions: [
+      { prompt: 'Which status code normally indicates a resource was created?', options: ['200', '201', '204', '302'], correctIndex: 1, explanation: '201 Created is the standard response when a request creates a resource.' },
+      { prompt: 'What should Express error-handling middleware do?', options: ['Run before every route', 'Have four parameters including err', 'Return a JWT', 'Skip the response'], correctIndex: 1, explanation: 'Error middleware is identified by its (err, req, res, next) signature.' },
+      { prompt: 'A valid user requests an action their role cannot perform. Which status is appropriate?', options: ['401', '403', '404', '500'], correctIndex: 1, explanation: '403 Forbidden means the request is understood but not authorized.' },
+      { prompt: 'Where should a server-side authorization check happen?', options: ['Only in the browser UI', 'In middleware or the route on the server', 'In a CSS class', 'In a URL fragment'], correctIndex: 1, explanation: 'The server must enforce permissions because browser checks can be bypassed.' },
+    ],
+  },
+  {
+    course: 'Machine Learning Foundations',
+    title: 'Quiz: evaluating machine learning models',
+    questions: [
+      { prompt: 'Which task is a regression problem?', options: ['Predicting tomorrow’s temperature', 'Classifying email as spam', 'Grouping customers without labels', 'Selecting a database index'], correctIndex: 0, explanation: 'Regression predicts a numeric value such as temperature.' },
+      { prompt: 'What is a common sign of overfitting?', options: ['High training and validation error', 'Low training error but high validation error', 'No training data', 'Identical predictions for every input'], correctIndex: 1, explanation: 'An overfit model memorizes training examples and generalizes poorly.' },
+      { prompt: 'What does recall measure?', options: ['The share of predicted positives that are correct', 'The share of actual positives that were found', 'The average training loss', 'The number of model parameters'], correctIndex: 1, explanation: 'Recall is true positives divided by all actual positives.' },
+      { prompt: 'Which data split should be kept for a final unbiased evaluation?', options: ['Training set', 'Feature set', 'Test set', 'Augmented set'], correctIndex: 2, explanation: 'A held-out test set estimates performance on unseen data after model selection.' },
+    ],
+  },
+  {
+    course: 'Cấu trúc dữ liệu và giải thuật',
+    title: 'Quiz: độ phức tạp và cấu trúc dữ liệu',
+    questions: [
+      { prompt: 'Truy cập phần tử mảng theo chỉ số thường có độ phức tạp nào?', options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'], correctIndex: 0, explanation: 'Mảng cho phép tính vị trí phần tử trực tiếp từ chỉ số.' },
+      { prompt: 'Ngăn xếp hoạt động theo nguyên tắc nào?', options: ['FIFO', 'LIFO', 'Ngẫu nhiên', 'Sắp xếp tăng dần'], correctIndex: 1, explanation: 'LIFO nghĩa là phần tử vào sau được lấy ra trước.' },
+      { prompt: 'Điều kiện nào cần có trước khi dùng tìm kiếm nhị phân?', options: ['Mảng phải được sắp xếp', 'Mảng phải có số phần tử chẵn', 'Mọi phần tử phải khác nhau', 'Mảng phải ở trên đĩa'], correctIndex: 0, explanation: 'Tìm kiếm nhị phân dựa trên thứ tự để loại bỏ một nửa phạm vi mỗi bước.' },
+      { prompt: 'Độ phức tạp thời gian trung bình của merge sort là gì?', options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'], correctIndex: 3, explanation: 'Merge sort chia bài toán theo log n mức và xử lý tổng cộng O(n) phần tử mỗi mức.' },
+    ],
+  },
+];
+const YOUTUBE_LESSONS = [
+  { course: 'React Fundamentals', title: 'Video: React in 100 Seconds', videoUrl: 'https://www.youtube.com/embed/Tn6-PIqc4UM', duration: 3, content: 'A concise visual introduction to React components, JSX, props and state.' },
+  { course: 'Machine Learning Foundations', title: 'Video: Machine Learning for Everybody — introduction', videoUrl: 'https://www.youtube.com/embed/i_LwzRVP7bg', duration: 12, content: 'A beginner-friendly introduction to what machine learning is and how models learn patterns from data.' },
+];
 const VIDEO_LESSON = {
   course: 'Node.js and Express REST APIs',
   title: 'Video: the Express request lifecycle',
@@ -251,6 +399,7 @@ async function main() {
       data: {
         title: c.title,
         description: c.description,
+        thumbnail: c.thumbnail,
         level: c.level,
         price: c.price,
         isPublished: c.published !== false,
@@ -292,6 +441,7 @@ async function main() {
         slug: a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         excerpt: a.excerpt,
         content: a.content,
+        coverImage: a.coverImage,
         status: published ? 'PUBLISHED' : 'DRAFT',
         publishedAt: published ? new Date() : null,
         authorId: users[a.author].id,
@@ -300,21 +450,40 @@ async function main() {
     });
   }
 
-  {
-    const course = lessonsByCourse[QUIZ_LESSON.course];
+  const quizLessonsByCourse = {};
+  for (const quizData of QUIZ_LESSONS) {
+    const course = lessonsByCourse[quizData.course];
     const section = await prisma.section.findFirst({ where: { courseId: course.id }, orderBy: { order: 'desc' } });
     const quiz = await prisma.lesson.create({
       data: {
-        title: QUIZ_LESSON.title,
+        title: quizData.title,
         type: 'QUIZ',
-        duration: 5,
+        duration: 8,
         position: 99,
         sectionId: section.id,
-        description: 'Check what you learned about components, state and effects.',
-        quizQuestions: { create: QUIZ_LESSON.questions.map((q, position) => ({ ...q, position })) },
+        description: 'Four-question knowledge check with explanations for each answer.',
+        quizQuestions: { create: quizData.questions.map((q, position) => ({ ...q, position })) },
       },
     });
     course.lessons.push(quiz);
+    quizLessonsByCourse[quizData.course] = quiz;
+  }
+
+  for (const videoData of YOUTUBE_LESSONS) {
+    const course = lessonsByCourse[videoData.course];
+    const section = await prisma.section.findFirst({ where: { courseId: course.id }, orderBy: { order: 'asc' } });
+    const lesson = await prisma.lesson.create({
+      data: {
+        title: videoData.title,
+        type: 'VIDEO',
+        duration: videoData.duration,
+        position: 99,
+        sectionId: section.id,
+        videoUrl: videoData.videoUrl,
+        content: videoData.content,
+      },
+    });
+    course.lessons.push(lesson);
   }
 
   {
@@ -345,7 +514,18 @@ async function main() {
       // Paid enrollments come with a settled order, as they would after a real VNPay payment.
       const id = crypto.randomUUID();
       await prisma.order.create({
-        data: { id, studentId, courseId, amount: course.price, status: 'PAID', paidAt: new Date(), txnRef: id.replace(/-/g, '') },
+        data: {
+          id,
+          studentId,
+          courseId,
+          amount: course.price,
+          status: 'PAID',
+          provider: 'vnpay',
+          providerTxn: `DEMO${id.slice(0, 12).toUpperCase()}`,
+          paidAt: new Date(),
+          txnRef: id.replace(/-/g, ''),
+          raw: { demo: true, provider: 'vnpay', currency: 'VND' },
+        },
       });
     }
     for (let i = 0; i < Math.min(done, lessons.length); i += 1) {
@@ -365,9 +545,36 @@ async function main() {
     await progressService.recomputeCourseProgress(studentId, courseId);
   }
 
+  const quizAttempts = [
+    { student: 'student', course: 'React Fundamentals', answers: [1, 2, 1, 2], score: 1, passed: true, daysAgo: 1 },
+    { student: 's2', course: 'Node.js and Express REST APIs', answers: [1, 1, 1, 0], score: 0.75, passed: true, daysAgo: 2 },
+    { student: 's3', course: 'Machine Learning Foundations', answers: [2, 1, 0, 2], score: 0.5, passed: false, daysAgo: 3 },
+    { student: 's4', course: 'Cấu trúc dữ liệu và giải thuật', answers: [0, 1, 0, 2], score: 0.75, passed: true, daysAgo: 4 },
+  ];
+  for (const attempt of quizAttempts) {
+    const lesson = quizLessonsByCourse[attempt.course];
+    await prisma.quizAttempt.create({
+      data: {
+        studentId: users[attempt.student].id,
+        lessonId: lesson.id,
+        answers: attempt.answers,
+        score: attempt.score,
+        passed: attempt.passed,
+        createdAt: new Date(today - attempt.daysAgo * 86400000),
+      },
+    });
+  }
+
   console.log('Indexing knowledge base...');
   const stats = await knowledgeService.reindexAll();
   console.log(`Indexed ${stats.chunks} chunks from ${stats.courses} courses and ${stats.articles} articles.`);
+
+  console.log('\nSeed summary:');
+  console.log(`  Users: ${USERS.length} (${USERS.filter((u) => u.role === 'TEACHER').length} teachers, ${USERS.filter((u) => u.role === 'STUDENT').length} students, 1 admin)`);
+  console.log(`  Courses: ${COURSES.length} (${COURSES.filter((c) => c.published !== false).length} published, ${COURSES.filter((c) => c.price === 0).length} free)`);
+  console.log(`  Articles: ${ARTICLES.length} (${ARTICLES.filter((a) => a.status !== 'DRAFT').length} published)`);
+  console.log(`  Enrollments: ${ENROLLMENTS.length}; paid VNPay orders: ${ENROLLMENTS.filter(([, title]) => COURSES.find((c) => c.title === title).price > 0).length}`);
+  console.log(`  Quiz lessons: ${QUIZ_LESSONS.length}; quiz attempts: ${quizAttempts.length}; YouTube lessons: ${YOUTUBE_LESSONS.length}; uploaded video lessons: 1`);
 
   console.log('\nDemo accounts:');
   for (const u of USERS.slice(0, 4)) console.log(`  ${u.role.padEnd(8)} ${u.email} / ${u.password}`);

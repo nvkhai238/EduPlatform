@@ -1,164 +1,87 @@
-/** @import must precede all other statements */
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 211 60% 99%;
-    --foreground: 220 47% 14%;
-
+    --background: 60 9% 98%;
+    --foreground: 240 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 220 47% 14%;
-
+    --card-foreground: 240 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 47% 14%;
-
-    --primary: 218 83% 50%;
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 213 44% 96%;
-    --secondary-foreground: 220 40% 20%;
-
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-
-    --accent: 198 88% 95%;
-    --accent-foreground: 220 47% 14%;
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 213 32% 89%;
-    --input: 213 32% 89%;
-    --ring: 218 83% 50%;
-
-    --radius: 0.875rem;
-
+    --popover-foreground: 240 6% 10%;
+    --primary: 174 77% 26%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 33%;
+    --accent: 160 27% 93%;
+    --accent-foreground: 174 79% 11%;
+    --destructive: 0 74% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 30 6% 90%;
+    --input: 30 6% 90%;
+    --ring: 174 77% 26%;
+    --radius: 0.75rem;
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 47% 14%;
-    --sidebar-primary: 218 83% 50%;
+    --sidebar-foreground: 240 6% 10%;
+    --sidebar-primary: 174 77% 26%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 198 88% 95%;
-    --sidebar-accent-foreground: 220 47% 14%;
-    --sidebar-border: 213 32% 89%;
-    --sidebar-ring: 218 83% 50%;
+    --sidebar-accent: 160 27% 93%;
+    --sidebar-accent-foreground: 174 79% 11%;
+    --sidebar-border: 30 6% 90%;
+    --sidebar-ring: 174 77% 26%;
   }
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+  * { @apply border-border; }
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-
-  * {
-    @apply border-border;
-  }
-
-  html,
-  body,
-  #root {
+  html {
     min-height: 100%;
+    scrollbar-gutter: stable;
   }
+
+  body, #root { min-height: 100%; }
 
   body {
     margin: 0;
     min-width: 320px;
-    background: radial-gradient(circle at 15% -10%, rgba(14, 165, 233, 0.2), transparent 45%), radial-gradient(circle at 90% 0%, rgba(37, 99, 235, 0.12), transparent 35%), linear-gradient(180deg, #f8fbff 0%, #f7f9fd 100%);
-    color: hsl(var(--foreground));
-    font-family: "Manrope", system-ui, sans-serif;
+    background: #FAFAF9;
+    color: #18181B;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: "Sora", "Manrope", system-ui, sans-serif;
-    letter-spacing: -0.02em;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    letter-spacing: -0.015em;
   }
 
-  a {
-    @apply transition-colors;
-  }
+  a { @apply transition-colors; }
 
   :where(p, span, li, h1, h2, h3, h4, h5, h6, a, button, label, td, th) {
     overflow-wrap: anywhere;
     word-break: break-word;
   }
 
-  pre,
-  code {
-    overflow-x: auto;
-    white-space: pre;
-  }
+  pre, code { font-family: "Source Code Pro", monospace; }
+  pre { overflow-x: auto; white-space: pre; }
 }
 
 @layer components {
-  .app-shell {
-    @apply relative isolate min-h-screen;
-  }
-
-  .app-shell::before {
-    content: "";
-    @apply pointer-events-none absolute inset-0 -z-10 opacity-70;
-    background-image: linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-    background-size: 32px 32px;
-    mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
-  }
+  .app-shell { @apply min-h-screen; }
+  .card { @apply rounded-xl border border-stone-200 bg-white p-5; }
+  .btn-primary { @apply inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-secondary { @apply inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition-colors duration-150 hover:bg-stone-50; }
 }
 
 @keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @layer utilities {
-  .animate-rise-in {
-    animation: rise-in 0.6s ease-out both;
-  }
+  .animate-rise-in { animation: rise-in 200ms ease-out both; }
 }

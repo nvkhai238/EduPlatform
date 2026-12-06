@@ -188,3 +188,5 @@ vite.config.ts.timestamp-*
 # E2E artifacts
 e2e/report/
 e2e/test-results/
+
+stitch_eduplatform_ai_edtech_webapp

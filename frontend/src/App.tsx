@@ -15,6 +15,7 @@ import ArticleDetailPage from "./pages/articles/ArticleDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
+import ProfilePage from "./pages/dashboard/ProfilePage";
 import AIAssistantPage from "./pages/ai/AIAssistantPage";
 import StudioLayout from "./pages/studio/StudioLayout";
 import StudioOverview from "./pages/studio/StudioOverview";
@@ -31,6 +32,7 @@ import NotFound from "./pages/NotFound";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import { LanguageProvider } from "@/lib/i18n";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -41,50 +43,53 @@ function GoogleProvider({ children }: { children: ReactNode }) {
 
 function App() {
   return (
-    <GoogleProvider>
-      <ThemeProvider attribute="class" defaultTheme="light">
-        <TooltipProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Layout />}>
-                <Route index element={<HomePage />} />
-                <Route path="courses" element={<CoursesPage />} />
-                <Route path="courses/:id" element={<CourseDetailPage />} />
-                <Route path="articles" element={<ArticlesPage />} />
-                <Route path="articles/:slug" element={<ArticleDetailPage />} />
+    <LanguageProvider>
+      <GoogleProvider>
+        <ThemeProvider attribute="class" defaultTheme="light">
+          <TooltipProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Layout />}>
+                  <Route index element={<HomePage />} />
+                  <Route path="courses" element={<CoursesPage />} />
+                  <Route path="courses/:id" element={<CourseDetailPage />} />
+                  <Route path="articles" element={<ArticlesPage />} />
+                  <Route path="articles/:slug" element={<ArticleDetailPage />} />
 
-                <Route element={<ProtectedRoute />}>
-                  <Route path="dashboard" element={<DashboardPage />} />
-                  <Route path="learn/:courseId/:lessonId?" element={<LessonPage />} />
-                  <Route path="ai-assistant" element={<AIAssistantPage />} />
-                  <Route path="payment/result" element={<PaymentResultPage />} />
-                </Route>
+                  <Route element={<ProtectedRoute />}>
+                    <Route path="dashboard" element={<DashboardPage />} />
+                    <Route path="profile" element={<ProfilePage />} />
+                    <Route path="learn/:courseId/:lessonId?" element={<LessonPage />} />
+                    <Route path="ai-assistant" element={<AIAssistantPage />} />
+                    <Route path="payment/result" element={<PaymentResultPage />} />
+                  </Route>
 
-                <Route element={<ProtectedRoute roles={["TEACHER", "ADMIN"]} />}>
-                  <Route path="studio" element={<StudioLayout />}>
-                    <Route index element={<StudioOverview />} />
-                    <Route path="courses" element={<StudioCourses />} />
-                    <Route path="courses/:id" element={<CourseEditor />} />
-                    <Route path="articles" element={<StudioArticles />} />
-                    <Route path="articles/:id" element={<ArticleEditor />} />
-                    <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
-                      <Route path="users" element={<StudioUsers />} />
-                      <Route path="orders" element={<StudioOrders />} />
-                      <Route path="knowledge" element={<StudioKnowledge />} />
+                  <Route element={<ProtectedRoute roles={["TEACHER", "ADMIN"]} />}>
+                    <Route path="studio" element={<StudioLayout />}>
+                      <Route index element={<StudioOverview />} />
+                      <Route path="courses" element={<StudioCourses />} />
+                      <Route path="courses/:id" element={<CourseEditor />} />
+                      <Route path="articles" element={<StudioArticles />} />
+                      <Route path="articles/:id" element={<ArticleEditor />} />
+                      <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
+                        <Route path="users" element={<StudioUsers />} />
+                        <Route path="orders" element={<StudioOrders />} />
+                        <Route path="knowledge" element={<StudioKnowledge />} />
+                      </Route>
                     </Route>
                   </Route>
                 </Route>
-              </Route>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-          <Toaster />
-          <Sonner position="top-right" richColors />
-        </TooltipProvider>
-      </ThemeProvider>
-    </GoogleProvider>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+            <Toaster />
+            <Sonner position="top-right" richColors />
+          </TooltipProvider>
+        </ThemeProvider>
+      </GoogleProvider>
+    </LanguageProvider>
   );
 }
 
