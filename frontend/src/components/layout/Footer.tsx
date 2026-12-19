@@ -23,7 +23,7 @@ export default function Footer() {
           </section>)}
           <section className="col-span-2 lg:col-span-1">
             <h2 className="small-caps mb-2 font-serif text-base text-accent-200">{t("Liên hệ", "Contact")}</h2>
-            <address className="text-sm not-italic"><a href="mailto:hello@eduplatform.dev">hello@eduplatform.dev</a><p>{t("Thứ Hai – Thứ Sáu, 09:00 – 18:00", "Monday – Friday, 09:00 – 18:00")}</p></address>
+            <address className="text-sm not-italic"><a href="mailto:support@eduplatform.io.vn">support@eduplatform.io.vn</a><p>{t("Thứ Hai – Thứ Sáu, 09:00 – 18:00", "Monday – Friday, 09:00 – 18:00")}</p></address>
           </section>
         </div>
         <div className="border-t border-ink-600"><p className="page-width py-4 text-xs">© 2026 EduPlatform</p></div>
