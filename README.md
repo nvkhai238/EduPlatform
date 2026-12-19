@@ -30,15 +30,19 @@ flowchart LR
     API --> DB[(PostgreSQL + pgvector<br/>via Prisma)]
     API --> AP[access policy]
     API --> AG[AI agent]
-    AG -->|retrieve, filtered by access| KB[(knowledge_chunks<br/>tsvector + vector)]
+    AG -->|POST /search with course access| RAG[Python RAG service]
+    RAG -->|query and chunk embeddings| LLM
+    AG -.->|local fallback| KB
+    RAG -->|index and search| KB[(knowledge_chunks<br/>tsvector + vector)]
     AG -->|chat + tools, streamed| LLM[OpenAI-compatible LLM]
-    CMS[CMS writes<br/>courses, lessons, articles] -->|re-index in background| KB
+    CMS[CMS writes<br/>courses, lessons, articles] -->|PUT /sources in background| RAG
+    CMS -.->|local fallback| KB
     API --- CMS
     U -->|redirect to pay| VN[VNPay]
     VN -->|signed IPN| API
 
     classDef grey fill:#f1f5f9,stroke:#475569,color:#0f172a;
-    class U,API,DB,AP,AG,KB,LLM,CMS,VN grey;
+    class U,API,DB,AP,AG,RAG,KB,LLM,CMS,VN grey;
 ```
 
 How a chat message is answered:
@@ -131,7 +135,13 @@ Demo accounts created by the seed:
 | Teacher | teacher@edu.dev  | Teacher@123 |
 | Student | student@edu.dev  | Student@123 |
 
-Full stack in Docker: `docker compose up --build`, then `docker compose exec backend npm run seed` once.
+For the full stack in Docker, export a random `RAG_SERVICE_TOKEN` in the shell (or set it in the root `.env`), run `docker compose up --build`, then `docker compose exec backend npm run seed` once.
+
+### RAG service (Python)
+
+Express computes the allowed course IDs and sends them to FastAPI for retrieval. Python ranks pgvector and full-text matches, using lexical search when embeddings are unavailable. Express selects the documents and their visibility, then sends whole course or article bodies to `PUT /sources` for chunking, embedding and atomic replacement. Express falls back to local indexing or retrieval when the service is disabled or the request fails. Indexing has a 60-second timeout and search has a five-second timeout.
+
+Compose configures the service URL. To connect a locally running backend, set `RAG_SERVICE_URL=http://localhost:8000` and use the same `RAG_SERVICE_TOKEN` in both processes. [Service setup, API and tests](rag-service/README.md).
 
 ### Enabling the LLM
 
