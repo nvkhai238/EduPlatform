@@ -44,7 +44,7 @@ function Editor({ article }: { article?: Article }) {
 
   return (
     <div className="space-y-6">
-      <Link to="/studio/articles" className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-900">
+      <Link to="/studio/articles" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-600">
         <ArrowLeft className="h-4 w-4" /> {t("Tất cả bài viết", "All articles")}
       </Link>
       <PageHeader
@@ -57,26 +57,34 @@ function Editor({ article }: { article?: Article }) {
         }
       />
       {preview ? (
-        <article className="card space-y-4">
-          <h1 className="text-3xl font-extrabold text-zinc-900">{form.title || t("Chưa có tiêu đề", "Untitled")}</h1>
-          {form.excerpt && <p className="text-lg text-zinc-600">{form.excerpt}</p>}
+        <article className="card mx-auto max-w-[720px] space-y-4">
+          <h2 className="font-display text-3xl font-semibold text-ink-900">{form.title || t("Chưa có tiêu đề", "Untitled")}</h2>
+          {form.excerpt && <p className="text-lg text-ink-600">{form.excerpt}</p>}
           <Prose text={form.content} />
         </article>
       ) : (
-        <form className="card space-y-4" onSubmit={(e) => e.preventDefault()}>
-          <div>
-            <label htmlFor="a-title" className={labelClass}>
-              {t("Tiêu đề", "Title")}
-            </label>
-            <input id="a-title" value={form.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
+        <form className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" onSubmit={(e) => e.preventDefault()}>
+          <div className="card min-w-0 space-y-4">
+            <div>
+              <label htmlFor="a-title" className={labelClass}>
+                {t("Tiêu đề", "Title")}
+              </label>
+              <input id="a-title" value={form.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="a-excerpt" className={labelClass}>
+                {t("Tóm tắt", "Excerpt")}
+              </label>
+              <input id="a-excerpt" value={form.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={500} className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="a-content" className={labelClass}>
+                {t("Nội dung (để trống một dòng giữa các đoạn)", "Content (leave a blank line between paragraphs)")}
+              </label>
+              <textarea id="a-content" rows={16} value={form.content} onChange={(e) => set("content", e.target.value)} className={inputClass} />
+            </div>
           </div>
-          <div>
-            <label htmlFor="a-excerpt" className={labelClass}>
-              {t("Tóm tắt", "Excerpt")}
-            </label>
-            <input id="a-excerpt" value={form.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={500} className={inputClass} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="card min-w-0 space-y-4">
             <div>
               <label htmlFor="a-cat" className={labelClass}>
                 {t("Danh mục", "Category")}
@@ -97,15 +105,9 @@ function Editor({ article }: { article?: Article }) {
               <input id="a-cover" type="url" value={form.coverImage} onChange={(e) => set("coverImage", e.target.value)} className={inputClass} />
             </div>
           </div>
-          <div>
-            <label htmlFor="a-content" className={labelClass}>
-              {t("Nội dung (để trống một dòng giữa các đoạn)", "Content (leave a blank line between paragraphs)")}
-            </label>
-            <textarea id="a-content" rows={16} value={form.content} onChange={(e) => set("content", e.target.value)} className={inputClass} />
-          </div>
         </form>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-t border-paper-300 pt-4">
         <button type="button" className="btn-primary" disabled={!valid || save.isPending} onClick={() => save.mutate("PUBLISHED")}>
           {article?.status === "PUBLISHED" ? t("Cập nhật", "Update") : t("Xuất bản", "Publish")}
         </button>

@@ -85,7 +85,7 @@ function App() {
               </Routes>
             </BrowserRouter>
             <Toaster />
-            <Sonner position="top-right" richColors />
+            <Sonner position="top-right" />
           </TooltipProvider>
         </ThemeProvider>
       </GoogleProvider>

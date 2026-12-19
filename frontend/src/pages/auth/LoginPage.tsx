@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import api, { apiError } from "@/lib/api";
@@ -10,13 +10,13 @@ import ReCAPTCHA from "react-google-recaptcha";
 import { useLanguage } from "@/lib/i18n";
 
 const DEMO_ACCOUNTS = [
-  { label: "Student", email: "student@edu.dev", password: "Student@123" },
-  { label: "Teacher", email: "teacher@edu.dev", password: "Teacher@123" },
-  { label: "Admin", email: "admin@edu.dev", password: "Admin@123" },
+  { label: "Student", vi: "Học viên", email: "student@edu.dev", password: "Student@123" },
+  { label: "Teacher", vi: "Giảng viên", email: "teacher@edu.dev", password: "Teacher@123" },
+  { label: "Admin", vi: "Quản trị viên", email: "admin@edu.dev", password: "Admin@123" },
 ];
 
 export default function LoginPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,6 +24,7 @@ export default function LoginPage() {
   const recaptchaRef = useRef<ReCAPTCHA>(null);
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  useEffect(() => setRecaptchaToken(null), [lang]);
   const navigate = useNavigate();
 
   const location = useLocation();
@@ -71,7 +72,7 @@ export default function LoginPage() {
       subtitle={t("Theo dõi bài học, tiếp tục video đang xem và cập nhật tiến độ khóa học.", "Track lessons, resume videos, and keep your course progress up to date.")}
     >
       {error && (
-        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <p className="mb-4 rounded border border-danger-700 bg-danger-100 px-4 py-3 text-sm text-danger-700" role="alert">
           {error}
         </p>
       )}
@@ -84,23 +85,23 @@ export default function LoginPage() {
         }}
       >
         <div>
-          <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-zinc-700">
+          <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-700">
             {t("Địa chỉ email", "Email address")}
           </label>
           <input
             id="email"
             type="email"
-            placeholder="you@example.com"
+            placeholder={t("ban@example.com", "you@example.com")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
+            className="input"
             required
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-zinc-700">
-            Mật khẩu
+          <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-ink-700">
+            {t("Mật khẩu", "Password")}
           </label>
           <div className="relative">
             <input
@@ -109,12 +110,12 @@ export default function LoginPage() {
               placeholder={t("Nhập mật khẩu", "Enter your password")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 pr-11 text-sm text-zinc-800 outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
+              className="input pr-11"
               required
             />
             <button
               type="button"
-              className="absolute inset-y-0 right-3 my-auto text-zinc-500 transition hover:text-zinc-800"
+              className="absolute inset-y-0 right-3 my-auto text-ink-500 transition-colors hover:text-ink-900"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? t("Ẩn mật khẩu", "Hide password") : t("Hiện mật khẩu", "Show password")}
             >
@@ -125,7 +126,7 @@ export default function LoginPage() {
 
         {RECAPTCHA_SITE_KEY && (
           <div className="flex justify-center py-1">
-            <ReCAPTCHA ref={recaptchaRef} sitekey={RECAPTCHA_SITE_KEY} onChange={(token) => setRecaptchaToken(token)} />
+            <ReCAPTCHA key={lang} hl={lang} ref={recaptchaRef} sitekey={RECAPTCHA_SITE_KEY} onChange={(token) => setRecaptchaToken(token)} />
           </div>
         )}
 
@@ -137,8 +138,8 @@ export default function LoginPage() {
         {GOOGLE_ENABLED && <GoogleButton label={t("Tiếp tục với Google", "Continue with Google")} onSuccess={finish} onError={setError} />}
 
         {import.meta.env.DEV && (
-          <div className="rounded-xl border border-stone-200 bg-stone-50/90 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{t("Điền nhanh tài khoản dùng thử", "Fill in a demo account")}</p>
+          <div className="rounded border border-paper-300 bg-paper-50/90 p-3">
+            <p className="eyebrow">{t("Điền nhanh tài khoản dùng thử", "Fill in a demo account")}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {DEMO_ACCOUNTS.map((acc) => (
                 <button
@@ -149,18 +150,18 @@ export default function LoginPage() {
                     setPassword(acc.password);
                     setError(null);
                   }}
-                  className="rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:border-teal-300 hover:bg-[#E8F3F0] hover:text-teal-900"
+                  className="rounded border border-paper-300 bg-card px-2.5 py-1 text-xs font-medium text-ink-700 transition-colors hover:border-primary-500 hover:bg-primary-100 hover:text-primary-900"
                 >
-                  {acc.label}
+                  {t(acc.vi, acc.label)}
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        <p className="pt-1 text-center text-sm text-zinc-600">
+        <p className="pt-1 text-center text-sm text-ink-600">
           {t("Chưa có tài khoản?", "Don't have an account?")}{" "}
-          <Link to="/register" className="font-semibold text-teal-700 hover:text-teal-900">
+          <Link to="/register" className="font-semibold text-primary-700 hover:text-primary-900">
             {t("Tạo tài khoản miễn phí", "Create a free account")}
           </Link>
         </p>

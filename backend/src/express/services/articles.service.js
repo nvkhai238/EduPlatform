@@ -41,11 +41,15 @@ function canManage(user, article) {
   return Boolean(user) && (user.role === UserRole.ADMIN || article.authorId === user.userId);
 }
 
+function readingMinutes(content) {
+  return Math.max(1, Math.ceil(content.trim().split(/\s+/u).length / 200));
+}
+
 const articlesService = {
   canManage,
 
-  listPublished({ q } = {}) {
-    return prisma.article.findMany({
+  async listPublished({ q } = {}) {
+    const articles = await prisma.article.findMany({
       where: {
         status: ArticleStatus.PUBLISHED,
         ...(q
@@ -57,10 +61,12 @@ const articlesService = {
             }
           : {}),
       },
-      select: articleCardSelect,
+      // shortcut: loads full content to count words; store a word count column if article volume grows.
+      select: { ...articleCardSelect, content: true },
       orderBy: { publishedAt: 'desc' },
       take: 100,
     });
+    return articles.map(({ content, ...card }) => ({ ...card, readingMinutes: readingMinutes(content) }));
   },
 
   listForAuthor(user) {
@@ -82,7 +88,7 @@ const articlesService = {
     });
     if (!article) return null;
     if (article.status !== ArticleStatus.PUBLISHED && !canManage(user, article)) return null;
-    return { ...article, canManage: canManage(user, article) };
+    return { ...article, readingMinutes: readingMinutes(article.content), canManage: canManage(user, article) };
   },
 
   findById(id) {

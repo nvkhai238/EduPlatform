@@ -4,15 +4,30 @@ import { useLanguage } from "@/lib/i18n";
 
 export default function Footer() {
   const { t } = useLanguage();
+  const groups = [
+    { title: t("Khám phá", "Explore"), links: [["/", t("Trang chủ", "Home")], ["/courses", t("Khóa học", "Courses")], ["/articles", t("Bài viết", "Articles")]] },
+    { title: t("Tài khoản", "Account"), links: [["/login", t("Đăng nhập", "Sign in")], ["/register", t("Tạo tài khoản", "Create account")], ["/dashboard", t("Bảng điều khiển", "Dashboard")]] },
+  ];
   return (
-    <footer className="border-t border-stone-200 bg-white">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-9 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-        <div className="space-y-3"><div className="inline-flex items-center gap-2.5"><BrandLogo size="sm" /><h2 className="text-base font-bold text-zinc-900">EduPlatform</h2></div><p className="max-w-xs text-sm leading-6 text-zinc-600">{t("Học kỹ năng thực tiễn qua bài giảng có cấu trúc và sự đồng hành của Gia sư AI.", "Learn practical skills through structured lessons and support from an AI Tutor.")}</p></div>
-        <div><h2 className="mb-3 text-sm font-semibold text-zinc-900">{t("Khám phá", "Explore")}</h2><ul className="space-y-2 text-sm text-zinc-600"><li><Link to="/">{t("Trang chủ", "Home")}</Link></li><li><Link to="/courses">{t("Khóa học", "Courses")}</Link></li><li><Link to="/articles">{t("Bài viết", "Articles")}</Link></li></ul></div>
-        <div><h2 className="mb-3 text-sm font-semibold text-zinc-900">{t("Tài khoản", "Account")}</h2><ul className="space-y-2 text-sm text-zinc-600"><li><Link to="/login">{t("Đăng nhập", "Sign in")}</Link></li><li><Link to="/register">{t("Tạo tài khoản", "Create account")}</Link></li><li><Link to="/dashboard">{t("Bảng điều khiển", "Dashboard")}</Link></li></ul></div>
-        <div className="space-y-2"><h2 className="text-sm font-semibold text-zinc-900">{t("Liên hệ", "Contact")}</h2><p className="text-sm text-zinc-600">hello@eduplatform.dev</p><p className="text-sm text-zinc-600">{t("Thứ Hai – Thứ Sáu, 09:00 – 18:00", "Monday – Friday, 09:00 – 18:00")}</p></div>
-      </div>
-      <div className="border-t border-stone-200 py-4"><div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-2 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8"><p>© 2026 EduPlatform</p><p>{t("Tối ưu cho mọi thiết bị", "Optimized for every device")}</p></div></div>
-    </footer>
+    <>
+      <div className="ornament mb-8" aria-hidden="true" />
+      <footer className="border-t-[5px] border-double border-accent-500 bg-ink-950 text-paper-100">
+        <div className="page-width grid grid-cols-2 gap-x-6 gap-y-8 py-10 lg:grid-cols-[2fr_1fr_1fr_1.4fr]">
+          <div className="col-span-2 lg:col-span-1">
+            <Link to="/" className="inline-flex items-center gap-3 font-display text-2xl"><BrandLogo variant="inverse" />EduPlatform</Link>
+            <p className="mt-3 max-w-sm text-sm">{t("Học kỹ năng thực tiễn qua bài giảng có cấu trúc và sự đồng hành của Gia sư AI.", "Learn practical skills through structured lessons and support from an AI Tutor.")}</p>
+          </div>
+          {groups.map(({ title, links }) => <section key={title}>
+            <h2 className="small-caps mb-2 font-serif text-base text-accent-200">{title}</h2>
+            <ul className="space-y-1 text-sm">{links.map(([to, label]) => <li key={to}><Link className="hover:underline" to={to}>{label}</Link></li>)}</ul>
+          </section>)}
+          <section className="col-span-2 lg:col-span-1">
+            <h2 className="small-caps mb-2 font-serif text-base text-accent-200">{t("Liên hệ", "Contact")}</h2>
+            <address className="text-sm not-italic"><a href="mailto:hello@eduplatform.dev">hello@eduplatform.dev</a><p>{t("Thứ Hai – Thứ Sáu, 09:00 – 18:00", "Monday – Friday, 09:00 – 18:00")}</p></address>
+          </section>
+        </div>
+        <div className="border-t border-ink-600"><p className="page-width py-4 text-xs">© 2026 EduPlatform</p></div>
+      </footer>
+    </>
   );
 }

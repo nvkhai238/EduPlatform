@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ReCAPTCHA from "react-google-recaptcha";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
@@ -12,7 +12,7 @@ import { useLanguage } from "@/lib/i18n";
 type RegisterRole = "STUDENT" | "TEACHER";
 
 function RegisterPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const canRegisterTeacher = import.meta.env.DEV || import.meta.env.VITE_ENABLE_TEACHER_SIGNUP === "true";
   const [formData, setFormData] = useState({
     fullName: "",
@@ -22,15 +22,18 @@ function RegisterPage() {
     role: "STUDENT" as RegisterRole,
   });
   const [error, setError] = useState<string | null>(null);
+  const [invalidPasswordField, setInvalidPasswordField] = useState<"password" | "confirmPassword" | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const recaptchaRef = useRef<ReCAPTCHA>(null);
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  useEffect(() => setRecaptchaToken(null), [lang]);
   const navigate = useNavigate();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.currentTarget.id === "password" || e.currentTarget.id === "confirmPassword") setInvalidPasswordField(null);
     setFormData({
       ...formData,
       [e.currentTarget.id]: e.currentTarget.value,
@@ -49,6 +52,8 @@ function RegisterPage() {
       return;
     }
 
+    setError(null);
+    setInvalidPasswordField(null);
     if (RECAPTCHA_SITE_KEY && !recaptchaToken) {
       setError(t("Vui lòng xác minh reCAPTCHA.", "Please complete the reCAPTCHA verification."));
       return;
@@ -60,16 +65,15 @@ function RegisterPage() {
     }
 
     if (formData.password.length < 6) {
-      setError(t("Mật khẩu cần có ít nhất 6 ký tự.", "Password must be at least 6 characters."));
+      setInvalidPasswordField("password");
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setError(t("Mật khẩu xác nhận chưa khớp.", "Passwords do not match."));
+      setInvalidPasswordField("confirmPassword");
       return;
     }
 
-    setError(null);
     setLoading(true);
 
     try {
@@ -99,14 +103,14 @@ function RegisterPage() {
       subtitle={t("Mở khóa lộ trình học cá nhân hóa, lưu tiến độ và trò chuyện cùng Gia sư AI.", "Unlock personalized learning paths, save your progress, and chat with an AI Tutor.")}
     >
       {error && (
-        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <p className="mb-4 rounded border border-danger-700 bg-danger-100 px-4 py-3 text-sm text-danger-700" role="alert">
           {error}
         </p>
       )}
 
       <form className="space-y-3.5" onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="fullName" className="mb-1.5 block text-sm font-semibold text-zinc-700">
+          <label htmlFor="fullName" className="mb-1.5 block text-sm font-semibold text-ink-700">
             {t("Họ và tên", "Full name")}
           </label>
           <input
@@ -115,29 +119,29 @@ function RegisterPage() {
             placeholder={t("Nguyễn Văn An", "Alex Morgan")}
             onChange={handleChange}
             value={formData.fullName}
-            className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
+            className="input"
             required
           />
         </div>
 
         <div className="grid gap-3.5 sm:grid-cols-[1.4fr_1fr]">
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-zinc-700">
+            <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-700">
               {t("Địa chỉ email", "Email address")}
             </label>
             <input
               id="email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={t("ban@example.com", "you@example.com")}
               onChange={handleChange}
               value={formData.email}
-              className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
+              className="input"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="role" className="mb-1.5 block text-sm font-semibold text-zinc-700">
+            <label htmlFor="role" className="mb-1.5 block text-sm font-semibold text-ink-700">
               {t("Loại tài khoản", "Account type")}
             </label>
             <select
@@ -150,70 +154,76 @@ function RegisterPage() {
                   role,
                 });
               }}
-              className="w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
+              className="input"
             >
               <option value="STUDENT">{t("Học viên", "Student")}</option>
               {canRegisterTeacher && <option value="TEACHER">{t("Giảng viên", "Instructor")}</option>}
             </select>
           </div>
         </div>
-        {!canRegisterTeacher && <p className="-mt-2 text-xs text-zinc-500">{t("Hiện chưa mở đăng ký tài khoản giảng viên.", "Instructor registration is not currently available.")}</p>}
+        {!canRegisterTeacher && <p className="-mt-2 text-xs text-ink-500">{t("Hiện chưa mở đăng ký tài khoản giảng viên.", "Instructor registration is not currently available.")}</p>}
 
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-zinc-700">
+            <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-ink-700">
               {t("Mật khẩu", "Password")}
             </label>
             <div className="relative">
               <input
+                aria-invalid={invalidPasswordField === "password"}
+                aria-describedby={invalidPasswordField === "password" ? "password-error" : undefined}
                 id="password"
                 type={showPassword ? "text" : "password"}
                 placeholder={t("Tối thiểu 6 ký tự", "At least 6 characters")}
                 onChange={handleChange}
                 value={formData.password}
-                className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 pr-10 text-sm text-zinc-800 outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
+                className="input pr-11"
                 required
               />
               <button
                 type="button"
-                className="absolute inset-y-0 right-3 my-auto text-zinc-500 transition hover:text-zinc-800"
+                className="absolute inset-y-0 right-3 my-auto text-ink-500 transition-colors hover:text-ink-900"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? t("Ẩn mật khẩu", "Hide password") : t("Hiện mật khẩu", "Show password")}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {invalidPasswordField === "password" && <p id="password-error" role="alert" className="mt-1 text-sm text-danger-700">{t("Mật khẩu cần có ít nhất 6 ký tự.", "Password must be at least 6 characters.")}</p>}
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-semibold text-zinc-700">
+            <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-semibold text-ink-700">
               {t("Xác nhận mật khẩu", "Confirm password")}
             </label>
             <div className="relative">
               <input
+                aria-invalid={invalidPasswordField === "confirmPassword"}
+                aria-describedby={invalidPasswordField === "confirmPassword" ? "confirmPassword-error" : undefined}
                 id="confirmPassword"
                 type={showConfirmPassword ? "text" : "password"}
                 placeholder={t("Nhập lại mật khẩu", "Re-enter your password")}
                 onChange={handleChange}
                 value={formData.confirmPassword}
-                className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 pr-10 text-sm text-zinc-800 outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
+                className="input pr-11"
                 required
               />
               <button
                 type="button"
-                className="absolute inset-y-0 right-3 my-auto text-zinc-500 transition hover:text-zinc-800"
+                className="absolute inset-y-0 right-3 my-auto text-ink-500 transition-colors hover:text-ink-900"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 aria-label={showConfirmPassword ? t("Ẩn mật khẩu", "Hide password") : t("Hiện mật khẩu", "Show password")}
               >
                 {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {invalidPasswordField === "confirmPassword" && <p id="confirmPassword-error" role="alert" className="mt-1 text-sm text-danger-700">{t("Mật khẩu xác nhận chưa khớp.", "Passwords do not match.")}</p>}
           </div>
         </div>
 
         {RECAPTCHA_SITE_KEY && (
           <div className="flex justify-center py-1">
-            <ReCAPTCHA ref={recaptchaRef} sitekey={RECAPTCHA_SITE_KEY} onChange={(token) => setRecaptchaToken(token)} />
+            <ReCAPTCHA key={lang} hl={lang} ref={recaptchaRef} sitekey={RECAPTCHA_SITE_KEY} onChange={(token) => setRecaptchaToken(token)} />
           </div>
         )}
 
@@ -224,9 +234,9 @@ function RegisterPage() {
 
         {GOOGLE_ENABLED && <GoogleButton label={t("Đăng ký với Google", "Sign up with Google")} onSuccess={finish} onError={setError} />}
 
-        <p className="pt-1 text-center text-sm text-zinc-600">
+        <p className="pt-1 text-center text-sm text-ink-600">
           {t("Bạn đã có tài khoản?", "Already have an account?")}{" "}
-          <Link to="/login" className="font-semibold text-teal-700 hover:text-teal-900">
+          <Link to="/login" className="font-semibold text-primary-700 hover:text-primary-900">
             {t("Đăng nhập", "Sign in")}
           </Link>
         </p>

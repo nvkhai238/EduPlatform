@@ -4,84 +4,94 @@
 
 @layer base {
   :root {
-    --background: 60 9% 98%;
-    --foreground: 240 6% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 6% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 6% 10%;
-    --primary: 174 77% 26%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 240 6% 10%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 33%;
-    --accent: 160 27% 93%;
-    --accent-foreground: 174 79% 11%;
-    --destructive: 0 74% 42%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 30 6% 90%;
-    --input: 30 6% 90%;
-    --ring: 174 77% 26%;
-    --radius: 0.75rem;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 6% 10%;
-    --sidebar-primary: 174 77% 26%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 160 27% 93%;
-    --sidebar-accent-foreground: 174 79% 11%;
-    --sidebar-border: 30 6% 90%;
-    --sidebar-ring: 174 77% 26%;
+    --background: theme(colors.paper.50);
+    --foreground: theme(colors.ink.900);
+    --card: theme(colors.card);
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: theme(colors.primary.700);
+    --primary-foreground: var(--card);
+    --secondary: theme(colors.paper.100);
+    --secondary-foreground: var(--foreground);
+    --muted: theme(colors.paper.200);
+    --muted-foreground: theme(colors.ink.600);
+    --accent: theme(colors.accent.100);
+    --accent-foreground: theme(colors.accent.700);
+    --destructive: theme(colors.danger.700);
+    --destructive-foreground: var(--card);
+    --border: theme(colors.paper.300);
+    --input: var(--border);
+    --ring: var(--primary);
+    --chart-1: var(--primary);
+    --chart-2: theme(colors.accent.500);
+    --chart-3: theme(colors.olive.700);
+    --chart-4: #4A5F7A;
+    --chart-5: theme(colors.ink.500);
+    --radius: 0.25rem;
   }
-
-  * { @apply border-border; }
-
-  html {
-    min-height: 100%;
-    scrollbar-gutter: stable;
-  }
-
-  body, #root { min-height: 100%; }
-
+  * { @apply border-paper-300; }
+  html { min-height: 100%; }
   body {
-    margin: 0;
-    min-width: 320px;
-    background: #FAFAF9;
-    color: #18181B;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @apply m-0 bg-paper-50 font-serif text-base text-ink-700 antialiased;
+    line-height: 1.65;
+    font-optical-sizing: auto;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h160v160H0z' opacity='.035' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-blend-mode: multiply;
   }
+  h1, h2, h3, h4 { @apply font-display font-semibold text-ink-900; line-height: 1.15; overflow-wrap: anywhere; }
+  h1 { font-size: 2.25rem; } h2 { font-size: 1.75rem; }
+  h3 { font-size: 1.375rem; } h4 { font-size: 1.125rem; }
+  :where(button,a,input,select,textarea,summary) { @apply transition-colors duration-150 ease-out; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  :where(code,pre) { @apply font-mono; }
+  pre { overflow: auto; }
+  img { filter: sepia(.12) saturate(.92); }
+  table { font-variant-numeric: lining-nums tabular-nums; }
+  th { @apply bg-paper-100 text-left text-ink-600; }
+  th, .small-caps { font-variant-caps: all-small-caps; letter-spacing: .06em; font-weight: 600; }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    letter-spacing: -0.015em;
-  }
-
-  a { @apply transition-colors; }
-
-  :where(p, span, li, h1, h2, h3, h4, h5, h6, a, button, label, td, th) {
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-
-  pre, code { font-family: "Source Code Pro", monospace; }
-  pre { overflow-x: auto; white-space: pre; }
 }
-
 @layer components {
-  .app-shell { @apply min-h-screen; }
-  .card { @apply rounded-xl border border-stone-200 bg-white p-5; }
-  .btn-primary { @apply inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60; }
-  .btn-secondary { @apply inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition-colors duration-150 hover:bg-stone-50; }
+  .page-width { @apply mx-auto w-full max-w-[1248px] px-4 md:px-6; }
+  .card { @apply min-w-0 rounded border border-paper-300 bg-card p-5; }
+  a.card:hover, .catalogue-card:hover { @apply border-primary-500; box-shadow: inset 0 2px 0 theme(colors.accent.500); }
+  .btn-primary, .btn-secondary, .btn-ghost, .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded px-[18px] py-2.5 text-sm font-semibold leading-tight disabled:cursor-not-allowed disabled:opacity-[.55];
+    font-variant-caps: all-small-caps; letter-spacing: .06em;
+  }
+  .btn-primary { @apply border border-transparent bg-primary-700 text-card hover:bg-primary-600 active:bg-primary-800; }
+  .btn-secondary { @apply border border-ink-700 bg-card text-ink-900 hover:bg-paper-100; }
+  .btn-danger { @apply bg-danger-700 text-card; }
+  .btn-ghost { @apply text-primary-700 underline-offset-[3px] hover:underline; }
+  .input { @apply block w-full min-w-0 rounded border border-paper-300 bg-card px-3 py-2 text-ink-900 placeholder:text-ink-400 focus:border-primary-700; }
+  .input[aria-invalid=true] { @apply border-danger-700; }
+  .eyebrow { @apply small-caps text-sm leading-tight text-accent-700; }
+  .ornament {
+    @apply mx-auto grid h-3 w-full max-w-64 place-items-center;
+    background: linear-gradient(var(--border), var(--border)) left center / calc(50% - 12px) 1px no-repeat,
+                linear-gradient(var(--border), var(--border)) right center / calc(50% - 12px) 1px no-repeat;
+  }
+  .ornament::before { content: ''; @apply h-1.5 w-1.5 rotate-45 bg-accent-500; }
+  .ornament > span { @apply hidden; }
+  .prose-vintage { @apply max-w-[68ch] space-y-5 text-base leading-[1.65] text-ink-700; hanging-punctuation: first; font-variant-numeric: oldstyle-nums; overflow-wrap: anywhere; }
+  .prose-vintage blockquote { @apply border-l-2 border-accent-500 pl-5 font-display italic; }
+  .nav-link { @apply small-caps border-b-2 border-transparent px-2 py-2 text-ink-700 hover:text-primary-600; }
+  .nav-link[aria-current=page] { @apply border-accent-500 text-primary-700; }
+  .toaster [data-sonner-toast].toast {
+    @apply rounded border-paper-300 border-l-[3px] border-l-accent-500 bg-card font-serif text-ink-900 shadow-float;
+    transition: opacity 180ms ease-out;
+  }
+  .toaster .toast[data-type=success] { @apply border-l-olive-700; }
+  .toaster .toast[data-type=error] { @apply border-l-danger-700; }
+  .toaster .toast [data-description] { @apply text-ink-600; }
+  .result-card { @apply card mx-auto my-12 max-w-lg space-y-5 px-6 py-10 text-center sm:p-12; }
 }
-
-@keyframes rise-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@layer utilities {
-  .animate-rise-in { animation: rise-in 200ms ease-out both; }
+.lucide { width: 1.0625rem; height: 1.0625rem; stroke-width: 1.5; }
+:where(footer) :focus-visible { outline-color: theme(colors.accent.200); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.animate-rise-in { animation: rise-in 180ms ease-out both; }
+@media (prefers-reduced-transparency: reduce) { body { background-image: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

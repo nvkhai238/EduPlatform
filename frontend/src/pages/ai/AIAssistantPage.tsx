@@ -41,15 +41,15 @@ function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation;
     };
     return (
       <li>
-        <form onSubmit={submit} className="flex items-center gap-1 rounded-xl bg-white p-1">
+        <form onSubmit={submit} className="flex items-center gap-1 rounded bg-card p-1">
           <label htmlFor={`rename-${c.id}`} className="sr-only">
             {t("Tiêu đề cuộc trò chuyện", "Conversation title")}
           </label>
-          <input id={`rename-${c.id}`} autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} className="min-w-0 flex-1 rounded-lg border border-stone-300 px-2 py-1 text-sm" />
-          <button type="submit" className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50" aria-label={t("Lưu tiêu đề", "Save title")} disabled={rename.isPending}>
+          <input id={`rename-${c.id}`} autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} className="input min-w-0 flex-1 px-2 py-1 text-sm" />
+          <button type="submit" className="rounded p-1.5 text-olive-700 hover:bg-olive-100" aria-label={t("Lưu tiêu đề", "Save title")} disabled={rename.isPending}>
             <Check className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-1.5 text-zinc-500 hover:bg-stone-100" aria-label={t("Hủy đổi tên", "Cancel rename")} onClick={() => setEditing(false)}>
+          <button type="button" className="rounded p-1.5 text-ink-500 hover:bg-paper-100" aria-label={t("Hủy đổi tên", "Cancel rename")} onClick={() => setEditing(false)}>
             <X className="h-4 w-4" />
           </button>
         </form>
@@ -58,15 +58,15 @@ function ConversationItem({ c, active, onSelect, onDeleted }: { c: Conversation;
   }
 
   return (
-    <li className={`group flex items-center gap-1 rounded-lg ${active ? "bg-[#E8F3F0] text-teal-900" : "text-zinc-700 hover:bg-stone-100"}`}>
+    <li className={`group flex items-center gap-1 rounded ${active ? "border-l-2 border-accent-500 bg-primary-100 text-primary-800" : "text-ink-700 hover:bg-paper-100"}`}>
       <button type="button" onClick={onSelect} aria-current={active ? "true" : undefined} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-sm">
         <MessageSquare className="h-4 w-4 shrink-0 opacity-70" />
         <span className="truncate">{c.title}</span>
       </button>
-      <button type="button" className={`rounded-lg p-1.5 ${active ? "hover:bg-teal-100" : "hover:bg-white"}`} aria-label={`${t("Đổi tên", "Rename")} ${c.title}`} onClick={() => setEditing(true)}>
+      <button type="button" className={`rounded p-1.5 ${active ? "hover:bg-primary-100" : "hover:bg-card"}`} aria-label={`${t("Đổi tên", "Rename")} ${c.title}`} onClick={() => setEditing(true)}>
         <Pencil className="h-3.5 w-3.5" />
       </button>
-      <button type="button" className={`mr-1 rounded-lg p-1.5 ${active ? "hover:bg-teal-100" : "text-red-600 hover:bg-white"}`} aria-label={`${t("Xóa", "Delete")} ${c.title}`} onClick={() => window.confirm(`${t("Xóa", "Delete")} "${c.title}"?`) && remove.mutate()} disabled={remove.isPending}>
+      <button type="button" className={`mr-1 rounded p-1.5 ${active ? "hover:bg-primary-100" : "text-danger-700 hover:bg-card"}`} aria-label={`${t("Xóa", "Delete")} ${c.title}`} onClick={() => window.confirm(`${t("Xóa", "Delete")} "${c.title}"?`) && remove.mutate()} disabled={remove.isPending}>
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </li>
@@ -114,19 +114,19 @@ export default function AIAssistantPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="AI Tutor · LLM + RAG"
+        eyebrow={t("Gia sư AI · LLM + RAG", "AI Tutor · LLM + RAG")}
         title={t("Gia sư AI & Lộ trình học", "AI Tutor & Learning Paths")}
         description={staff ? t("Hỗ trợ giảng dạy với bài kiểm tra, đề cương bài học dựa trên giáo trình và phân tích lớp học.", "Support teaching with quizzes, course-grounded lesson outlines, and class insights.") : t("Hỏi đáp dựa trên nội dung khóa học, tạo lộ trình học phù hợp và theo dõi các bước tiếp theo.", "Ask questions grounded in course content, build a learning path, and track your next steps.")}
         actions={
-          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${status.data?.llm ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
-            <span className={`h-2 w-2 rounded-full ${status.data?.llm ? "bg-emerald-500" : "bg-amber-500"}`} />
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${status.data?.llm ? "bg-olive-100 text-olive-700" : "bg-accent-100 text-accent-700"}`}>
+            <span className={`h-2 w-2 rounded-full ${status.data?.llm ? "bg-olive-700" : "bg-accent-500"}`} />
             {status.data?.llm ? `${t("Mô hình:", "Model:")} ${status.data.model}` : t("Chế độ ngoại tuyến · Chỉ truy xuất", "Offline mode · Retrieval only")}
           </span>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start xl:grid-cols-[240px_minmax(0,1fr)_300px]">
-        <nav aria-label={t("Cuộc trò chuyện", "Conversations")} className="space-y-2 lg:sticky lg:top-24">
+      <div className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+        <nav aria-label={t("Cuộc trò chuyện", "Conversations")} className="min-w-0 space-y-3 rounded border border-paper-300 bg-paper-100 p-3 lg:col-span-4 xl:col-span-3">
           <div className="flex gap-2">
             <button type="button" className="btn-primary flex-1 gap-2" onClick={() => setActiveId(null)}>
               <Plus className="h-4 w-4" />
@@ -149,14 +149,17 @@ export default function AIAssistantPage() {
                 onDeleted={() => c.id === activeId && setActiveId(null)}
               />
             ))}
-            {!list.length && !conversations.isLoading && <li className="px-3 py-2 text-sm text-zinc-500">{t("Chưa có cuộc trò chuyện.", "No conversations yet.")}</li>}
+            {!list.length && !conversations.isLoading && <li className="px-3 py-2 text-sm text-ink-500">{t("Chưa có cuộc trò chuyện.", "No conversations yet.")}</li>}
           </ul>
         </nav>
 
-        <section className="card flex flex-col gap-4" aria-label={t("Trò chuyện với Gia sư AI", "Chat with the AI Tutor")}>
-          <div className="flex flex-wrap items-end gap-3">
-            <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-zinc-900">{active?.title || t("Cuộc trò chuyện mới", "New conversation")}</h2>
-            <div className="min-w-[200px]">
+        <section className="card flex min-w-0 flex-col gap-4 lg:col-span-8 xl:col-span-9" aria-label={t("Trò chuyện với Gia sư AI", "Chat with the AI Tutor")}>
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b-4 border-double border-paper-300 pb-3">
+            <div className="min-w-0">
+              <p className="eyebrow">{t("Gia sư AI", "AI Tutor")}</p>
+              <h2 className="mt-1 break-words font-display text-2xl text-ink-900">{active?.title || t("Cuộc trò chuyện mới", "New conversation")}</h2>
+            </div>
+            <div className="w-full sm:w-56">
               <label htmlFor="scope" className={labelClass}>
                 {t("Khóa học tham chiếu", "Reference course")}
               </label>
@@ -184,11 +187,11 @@ export default function AIAssistantPage() {
           )}
         </section>
 
-        <aside className="space-y-6 lg:col-span-2 xl:col-span-1">
+        <aside className="grid min-w-0 items-start gap-4 sm:grid-cols-2 lg:col-span-12 lg:gap-6">
           <section className="card space-y-4">
             <div className="flex items-center gap-2">
-              <MapIcon className="h-5 w-5 text-teal-700" />
-              <h2 className="text-lg font-bold text-zinc-900">{t("Lập lộ trình học", "Build a learning path")}</h2>
+              <MapIcon className="h-5 w-5 text-primary-700" />
+              <h2 className="font-display text-xl font-semibold text-ink-900">{t("Lập lộ trình học", "Build a learning path")}</h2>
             </div>
             <form
               className="space-y-3"
@@ -207,7 +210,7 @@ export default function AIAssistantPage() {
                 <label htmlFor="hours" className={labelClass}>
                   {t("Số giờ mỗi tuần:", "Hours per week:")} {hours}
                 </label>
-                <input id="hours" type="range" min={1} max={30} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="w-full accent-teal-600" />
+                <input id="hours" type="range" min={1} max={30} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="w-full accent-primary-700" />
               </div>
               <button type="submit" className="btn-primary w-full" disabled={plan.isPending}>
                 {plan.isPending ? t("Đang lập kế hoạch...", "Building your path...") : t("Tạo lộ trình học", "Create learning path")}
@@ -219,22 +222,22 @@ export default function AIAssistantPage() {
           {!staff && (
             <section className="card space-y-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-cyan-700" />
-                <h2 className="text-lg font-bold text-zinc-900">{t("Gợi ý dành cho bạn", "Recommended for you")}</h2>
+                <Sparkles className="h-5 w-5 text-accent-700" />
+                <h2 className="font-display text-xl font-semibold text-ink-900">{t("Gợi ý dành cho bạn", "Recommended for you")}</h2>
               </div>
               {recommendations.data?.length ? (
                 <ul className="space-y-2">
                   {recommendations.data.map((c) => (
                     <li key={c.id}>
-                      <Link to={`/courses/${c.id}`} className="block rounded-xl border border-stone-200 p-3 hover:border-teal-300">
-                        <p className="text-sm font-semibold text-zinc-900">{c.title}</p>
-                        <p className="mt-1 text-xs text-zinc-500">{c.reason}</p>
+                      <Link to={`/courses/${c.id}`} className="card block p-3 text-primary-700">
+                        <p className="text-sm font-semibold text-ink-900">{c.title}</p>
+                        <p className="mt-1 text-xs text-ink-500">{c.reason}</p>
                       </Link>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-zinc-500">{recommendations.isLoading ? t("Đang tải...", "Loading...") : t("Bạn đã đăng ký tất cả khóa học.", "You are enrolled in all available courses.")}</p>
+                <p className="text-sm text-ink-500">{recommendations.isLoading ? t("Đang tải...", "Loading...") : t("Bạn đã đăng ký tất cả khóa học.", "You are enrolled in all available courses.")}</p>
               )}
             </section>
           )}
