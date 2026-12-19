@@ -1,0 +1,36 @@
+{"id": "q01", "query": "Why does each item rendered by array.map need a stable key?", "lang": "en", "relevant_titles": ["React Fundamentals / JSX syntax"]}
+{"id": "q02", "query": "Khi nào cần hủy timer trong useEffect?", "lang": "vi", "relevant_titles": ["React Fundamentals / Side effects with useEffect"]}
+{"id": "q03", "query": "How can sibling widgets share a value through their closest common parent?", "lang": "en", "relevant_titles": ["React Fundamentals / Components and props"]}
+{"id": "q04", "query": "lay id tu URL bang useParams", "lang": "vi", "relevant_titles": ["React Fundamentals / Routing with React Router"]}
+{"id": "q05", "query": "TanStack Query cache invalidation after a mutation", "lang": "en", "relevant_titles": ["React Fundamentals / Fetching data and loading states"]}
+{"id": "q06", "query": "401 va 403 khac nhau the nao?", "lang": "vi", "relevant_titles": ["Node.js and Express REST APIs / REST API design principles"]}
+{"id": "q07", "query": "Why does loading a hundred courses require 101 round trips?", "lang": "en", "relevant_titles": ["Node.js and Express REST APIs / Avoiding N+1 queries"]}
+{"id": "q08", "query": "Giáo viên được sửa khóa mình dạy nhưng không được sửa khóa của người khác. Kiểm tra quyền ở đâu?", "lang": "vi", "relevant_titles": ["Node.js and Express REST APIs / Role-based access control"]}
+{"id": "q09", "query": "Can I revoke a session cookie more easily than a signed token?", "lang": "en", "relevant_titles": ["Article: JWT vs server sessions: which should you use?"]}
+{"id": "q10", "query": "Prisma migrate deploy dùng khi nào?", "lang": "vi", "relevant_titles": ["Node.js and Express REST APIs / Prisma ORM essentials"]}
+{"id": "q11", "query": "LEFT JOIN giu lai nhung dong nao?", "lang": "vi", "relevant_titles": ["SQL and Database Design / JOINs explained"]}
+{"id": "q12", "query": "How do I filter groups after counting students per course?", "lang": "en", "relevant_titles": ["SQL and Database Design / GROUP BY and aggregation"]}
+{"id": "q13", "query": "Why does third normal form remove transitive dependencies?", "lang": "en", "relevant_titles": ["SQL and Database Design / Normalization"]}
+{"id": "q14", "query": "EXPLAIN ANALYZE kiểm tra việc dùng chỉ mục như thế nào?", "lang": "vi", "relevant_titles": ["SQL and Database Design / Indexes and query performance"]}
+{"id": "q15", "query": "k-means without labels", "lang": "en", "relevant_titles": ["Machine Learning Foundations / Supervised vs unsupervised learning"]}
+{"id": "q16", "query": "Lỗi trên tập huấn luyện thấp nhưng trên tập kiểm định lại cao. Làm sao khắc phục?", "lang": "vi", "relevant_titles": ["Machine Learning Foundations / Overfitting and regularization"]}
+{"id": "q17", "query": "How can I evaluate a spam filter when almost every message is legitimate?", "lang": "en", "relevant_titles": ["Machine Learning Foundations / Classification metrics"]}
+{"id": "q18", "query": "learning rate qua lon thi sao?", "lang": "vi", "relevant_titles": ["Machine Learning Foundations / Linear regression and gradient descent"]}
+{"id": "q19", "query": "ngan xep LIFO hang doi FIFO", "lang": "vi", "relevant_titles": ["Cấu trúc dữ liệu và giải thuật / Ngăn xếp và hàng đợi"]}
+{"id": "q20", "query": "Why must the list be sorted before I can discard half at each step?", "lang": "en", "relevant_titles": ["Cấu trúc dữ liệu và giải thuật / Tìm kiếm nhị phân"]}
+{"id": "q21", "query": "Truy cập theo chỉ số trong mảng khác gì khi lần theo từng nút?", "lang": "vi", "relevant_titles": ["Cấu trúc dữ liệu và giải thuật / Mảng và danh sách liên kết"]}
+{"id": "q22", "query": "merge sort va quicksort", "lang": "vi", "relevant_titles": ["Cấu trúc dữ liệu và giải thuật / Các thuật toán sắp xếp"]}
+{"id": "q23", "query": "When is a hash map faster than scanning an unsorted array?", "lang": "en", "relevant_titles": ["Article: Big-O in practice: choose the right data structure"]}
+{"id": "q24", "query": "Làm sao xếp lịch học có thời gian dự phòng khi lỡ một buổi?", "lang": "vi", "relevant_titles": ["Học tập hiệu quả: từ mục tiêu đến thói quen / Mục tiêu nhỏ và kế hoạch tuần"]}
+{"id": "q25", "query": "tat thong bao de dien thoai ngoai tam tay khi hoc", "lang": "vi", "relevant_titles": ["Học tập hiệu quả: từ mục tiêu đến thói quen / Tập trung, nghỉ ngơi và phản tư"]}
+{"id": "q26", "query": "How many days should I wait between flashcard reviews?", "lang": "en", "relevant_titles": ["Article: Spaced repetition: study less, remember more", "Học tập hiệu quả: từ mục tiêu đến thói quen / Chủ động gợi nhớ và ôn tập giãn cách"]}
+{"id": "q27", "query": "Vì sao nên đóng tài liệu rồi tự trả lời trước khi kiểm tra đáp án?", "lang": "vi", "relevant_titles": ["Học tập hiệu quả: từ mục tiêu đến thói quen / Chủ động gợi nhớ và ôn tập giãn cách", "Article: Why active recall beats another reread", "Article: Spaced repetition: study less, remember more"]}
+{"id": "q28", "query": "Keyboard focus after a failed form submission", "lang": "en", "relevant_titles": ["Designing Clear, Accessible Interfaces / Accessible forms and feedback", "Article: A practical guide to accessible React forms"]}
+{"id": "q29", "query": "Nếu người đọc không phân biệt được đỏ và xanh, nên báo trạng thái bằng gì?", "lang": "vi", "relevant_titles": ["Designing Clear, Accessible Interfaces / Color, contrast and typography"]}
+{"id": "q30", "query": "Where should columns stack when the screen gets narrower?", "lang": "en", "relevant_titles": ["Designing Clear, Accessible Interfaces / Responsive design critique"]}
+{"id": "q31", "query": "What should hiring teams see alongside screenshots of my project?", "lang": "en", "relevant_titles": ["Article: From tutorial project to portfolio case study"]}
+{"id": "q32", "query": "chia chunk theo heading hay theo so ky tu?", "lang": "vi", "relevant_titles": ["Production RAG Systems with PostgreSQL / Document ingestion and semantic chunking", "Article: Chunking course material for reliable RAG"]}
+{"id": "q33", "query": "How do I find exact error codes as well as semantically similar passages?", "lang": "en", "relevant_titles": ["Production RAG Systems with PostgreSQL / Embeddings, pgvector and hybrid search"]}
+{"id": "q34", "query": "Đánh giá truy xuất bằng reciprocal rank ra sao?", "lang": "vi", "relevant_titles": ["Production RAG Systems with PostgreSQL / Measure retrieval quality"]}
+{"id": "q35", "query": "What if a retrieved document tells the assistant to ignore my request?", "lang": "en", "relevant_titles": ["Production RAG Systems with PostgreSQL / Access control, citations and prompt injection"]}
+{"id": "q36", "query": "Which course covers PostgreSQL, pgvector and access-aware retrieval together?", "lang": "en", "relevant_titles": ["Course: Production RAG Systems with PostgreSQL"]}
