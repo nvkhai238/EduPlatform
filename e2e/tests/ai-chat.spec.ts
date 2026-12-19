@@ -22,12 +22,12 @@ test("the tutor streams a cited answer, and conversations can be switched, renam
   await expect(nav.getByRole("button", { name: "How does the useState hook work?", exact: true })).toBeVisible();
 
   // Stop a long answer: the partial text is kept and marked.
-  await page.getByRole("button", { name: "New chat" }).click();
+  await page.getByRole("button", { name: "New conversation" }).click();
   await input.fill("Explain JSX [slow]");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(log).toContainText("This answer keeps going");
   await page.getByRole("button", { name: "Stop" }).click();
-  await expect(log.getByText("Stopped before the answer finished.")).toBeVisible();
+  await expect(log.getByText("The answer stopped before it was complete.")).toBeVisible();
 
   // Two conversations now; switch back to the first one.
   await nav.getByRole("button", { name: "How does the useState hook work?", exact: true }).click();

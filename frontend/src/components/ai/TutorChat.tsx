@@ -6,7 +6,7 @@ import { Bot, Loader2, Search, Send, Square, User as UserIcon, Wrench } from "lu
 import api from "@/lib/api";
 import { streamChat } from "@/lib/stream";
 import type { ChatMessage, ChatSource, LearningPath } from "@/lib/types";
-import { LevelBadge, inputClass } from "@/components/common";
+import { LevelBadge, Loading, inputClass } from "@/components/common";
 import { useLanguage } from "@/lib/i18n";
 
 const TOOL_LABELS: Record<string, string> = {
@@ -55,8 +55,8 @@ function ReplyText({ text, sources }: { text: string; sources: ChatSource[] }) {
         const ref = part.match(/^\[(\d+)\]$/);
         const source = ref && sources.find((s) => s.ref === Number(ref[1]));
         return source ? (
-          <Link key={i} to={sourceLink(source)} title={source.title} className="mx-0.5 rounded bg-teal-100 px-1 align-super text-[10px] font-bold text-teal-700 hover:bg-teal-200">
-            {source.ref}
+          <Link key={i} to={sourceLink(source)} title={source.title} aria-label={String(source.ref)} className="mx-0.5 align-super text-xs font-semibold text-primary-700 hover:underline">
+            [{source.ref}]
           </Link>
         ) : (
           <span key={i}>{part}</span>
@@ -68,26 +68,26 @@ function ReplyText({ text, sources }: { text: string; sources: ChatSource[] }) {
 
 export function PathView({ path }: { path: LearningPath }) {
   const { t } = useLanguage();
-  if (!path.steps.length) return <p className="text-sm text-zinc-500">{t("Chưa có khóa học phù hợp. Hãy thử mục tiêu khác.", "No matching courses. Try a different goal.")}</p>;
+  if (!path.steps.length) return <p className="text-sm text-ink-500">{t("Chưa có khóa học phù hợp. Hãy thử mục tiêu khác.", "No matching courses. Try a different goal.")}</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-zinc-600">
+      <p className="text-sm text-ink-600">
         {path.totalWeeks} {t("tuần", "weeks")} · {path.hoursPerWeek} {t("giờ/tuần", "hours/week")}
       </p>
-      <ol className="space-y-2">
+      <ol className="ml-3 border-l border-accent-500">
         {path.steps.map((s) => (
-          <li key={s.courseId} className="rounded-xl border border-stone-200 bg-white p-3">
+          <li key={s.courseId} className="relative pb-4 pl-6 last:pb-0">
             <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">{s.order}</span>
+              <span className="absolute -left-3 flex h-6 w-6 items-center justify-center border border-accent-600 bg-card font-display text-sm tabular-nums text-accent-700">{s.order}</span>
               <div className="min-w-0 flex-1">
-                <Link to={`/courses/${s.courseId}`} className="font-semibold text-zinc-900 hover:text-teal-700">
+                <Link to={`/courses/${s.courseId}`} className="font-semibold text-ink-900 hover:text-primary-700">
                   {s.title}
                 </Link>
-                <p className="mt-0.5 text-xs text-zinc-500">{s.reason}</p>
+                <p className="mt-0.5 text-xs text-ink-500">{s.reason}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <LevelBadge level={s.level} />
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${s.status === "in-progress" ? "bg-teal-100 text-teal-700" : "bg-stone-100 text-zinc-600"}`}>{s.status === "in-progress" ? t("Đang học", "In progress") : t("Chưa bắt đầu", "Not started")}</span>
-                  <span className="text-zinc-500">~{s.estimatedHours}h</span>
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${s.status === "in-progress" ? "bg-primary-100 text-primary-700" : "bg-paper-100 text-ink-600"}`}>{s.status === "in-progress" ? t("Đang học", "In progress") : t("Chưa bắt đầu", "Not started")}</span>
+                  <span className="text-ink-500">~{s.estimatedHours} {t("giờ", "h")}</span>
                 </div>
               </div>
             </div>
@@ -95,10 +95,10 @@ export function PathView({ path }: { path: LearningPath }) {
         ))}
       </ol>
       <details className="text-sm">
-        <summary className="cursor-pointer font-semibold text-zinc-700">{t("Lịch học theo tuần", "Weekly schedule")}</summary>
-        <ul className="mt-2 space-y-1 text-zinc-600">
+        <summary className="cursor-pointer font-semibold text-primary-700">{t("Lịch học theo tuần", "Weekly schedule")}</summary>
+        <ul className="mt-2 divide-y divide-paper-300 text-ink-600">
           {path.weeks.map((w) => (
-            <li key={w.week}>
+            <li key={w.week} className="py-2 tabular-nums">
               {t("Tuần", "Week")} {w.week}: {w.courses.join(", ")} ({Math.round(w.minutes / 6) / 10} {t("giờ", "hours")})
             </li>
           ))}
@@ -110,7 +110,7 @@ export function PathView({ path }: { path: LearningPath }) {
 
 function Avatar({ role }: { role: "user" | "assistant" }) {
   return (
-    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${role === "user" ? "bg-zinc-900 text-white" : "bg-teal-100 text-teal-700"}`}>
+    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded ${role === "user" ? "bg-paper-200 text-ink-700" : "bg-primary-100 text-primary-700"}`}>
       {role === "user" ? <UserIcon className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
     </span>
   );
@@ -122,18 +122,18 @@ function MessageBubble({ m }: { m: ChatMessage }) {
   return (
     <div className={`flex gap-3 ${user ? "flex-row-reverse" : ""}`}>
       <Avatar role={m.role} />
-      <div className={`max-w-[85%] space-y-2 rounded-xl px-4 py-3 text-sm ${user ? "bg-teal-600 text-white" : "border border-stone-200 bg-white text-zinc-800"}`}>
+      <div className={`min-w-0 max-w-[85%] space-y-2 rounded px-3 py-2.5 ${user ? "bg-paper-200 text-ink-900" : "border border-l-2 border-paper-300 border-l-accent-500 bg-card text-ink-700"}`}>
         {user ? <p className="whitespace-pre-wrap break-words">{m.content}</p> : <ReplyText text={m.content} sources={m.meta?.sources || []} />}
-        {m.meta?.truncated && <p className="text-xs italic text-zinc-500">{t("Câu trả lời đã dừng trước khi hoàn tất.", "The answer stopped before it was complete.")}</p>}
+        {m.meta?.truncated && <p className="text-xs italic text-ink-500">{t("Câu trả lời đã dừng trước khi hoàn tất.", "The answer stopped before it was complete.")}</p>}
         {m.meta?.learningPath && (
-          <div className="rounded-xl bg-stone-50 p-3">
+          <div className="rounded bg-paper-50 p-3">
             <PathView path={m.meta.learningPath} />
           </div>
         )}
         {!!m.meta?.tools?.length && (
-          <div className="flex flex-wrap gap-1.5 border-t border-stone-100 pt-2">
+          <div className="flex flex-wrap gap-1.5 border-t border-paper-100 pt-2">
             {m.meta.tools.map((toolKey) => (
-              <span key={toolKey} className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
+              <span key={toolKey} className="inline-flex items-center gap-1 rounded-full bg-paper-100 px-2 py-0.5 text-xs font-semibold text-ink-600">
                 <Wrench className="h-3 w-3" />
                 {TOOL_LABELS[toolKey] ? t(TOOL_LABELS[toolKey], TOOL_LABELS_EN[toolKey] || toolKey) : toolKey}
               </span>
@@ -141,13 +141,13 @@ function MessageBubble({ m }: { m: ChatMessage }) {
           </div>
         )}
         {!!m.meta?.sources?.length && (
-          <details className="text-xs text-zinc-500">
+          <details className="text-xs text-ink-500">
             <summary className="cursor-pointer font-semibold">{t("Nguồn", "Sources")} ({m.meta.sources.length})</summary>
             <ol className="mt-1 space-y-0.5">
               {m.meta.sources.map((s) => (
                 <li key={s.ref}>
                   [{s.ref}]{" "}
-                  <Link to={sourceLink(s)} className="text-teal-700 hover:underline">
+                  <Link to={sourceLink(s)} className="text-primary-700 hover:underline">
                     {s.title}
                   </Link>
                 </li>
@@ -258,18 +258,16 @@ export default function TutorChat({ conversationId, onConversationChange, course
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div role="log" aria-label={t("Cuộc trò chuyện", "Conversation")} aria-busy={Boolean(pending)} className={`${logClassName} space-y-4 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50 p-4`}>
+      <div role="log" aria-label={t("Cuộc trò chuyện", "Conversation")} aria-busy={Boolean(pending)} className={`${logClassName} space-y-4 overflow-y-auto bg-paper-50 px-2 py-4 sm:px-4`}>
         {conversationId && history.isLoading ? (
-          <div className="flex items-center gap-2 text-sm text-zinc-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> {t("Đang tải cuộc trò chuyện...", "Loading conversation...")}
-          </div>
+          <Loading label={t("Đang tải cuộc trò chuyện...", "Loading conversation...")} />
         ) : !messages.length && !pending ? (
-          <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-            <Bot className="h-10 w-10 text-teal-600" />
-            <p className="max-w-sm text-sm text-zinc-600">{emptyText}</p>
+          <div className="flex min-h-full flex-col items-center justify-center gap-4 text-center">
+            <div className="ornament mx-auto w-20" aria-hidden="true" />
+            <p className="max-w-sm font-display text-xl italic text-ink-700">{emptyText}</p>
             <div className="flex max-w-xl flex-wrap justify-center gap-2">
               {prompts.map((p) => (
-                <button key={p} type="button" onClick={() => send(p)} className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:border-teal-400 hover:text-teal-700">
+                <button key={p} type="button" onClick={() => send(p)} className="rounded border border-paper-300 bg-card px-3 py-1.5 text-sm small-caps text-primary-700 hover:border-primary-500">
                   {p}
                 </button>
               ))}
@@ -284,15 +282,15 @@ export default function TutorChat({ conversationId, onConversationChange, course
               <>
                 <div className="flex flex-row-reverse gap-3">
                   <Avatar role="user" />
-                  <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-xl bg-teal-600 px-4 py-3 text-sm text-white">{pending.question}</p>
+                  <p className="max-w-[85%] whitespace-pre-wrap break-words rounded bg-paper-200 px-3 py-2.5 text-ink-900">{pending.question}</p>
                 </div>
                 <div className="flex gap-3">
                   <Avatar role="assistant" />
-                  <div className="max-w-[85%] rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-zinc-800">
-                    {pending.text && <p className="whitespace-pre-wrap break-words">{pending.text}</p>}
+                  <div className="min-w-0 max-w-[85%] rounded border border-l-2 border-paper-300 border-l-accent-500 bg-card px-3 py-2.5 text-ink-700">
+                    {pending.text && <p className="whitespace-pre-wrap break-words">{pending.text}<span aria-hidden="true" className="ml-0.5 inline-block h-4 w-0.5 align-middle bg-primary-700" /></p>}
                     {(pending.tool || !pending.text) && (
-                      <p className="flex items-center gap-2 text-zinc-500">
-                        {pending.tool ? <Search className="h-4 w-4" /> : <Loader2 className="h-4 w-4 animate-spin" />}
+                      <p className="flex items-center gap-2 text-ink-500">
+                        {pending.tool ? <Search className="h-4 w-4" /> : <Loader2 className="h-4 w-4" />}
                         {pending.tool ? t(TOOL_PROGRESS[pending.tool] || "Đang xử lý...", TOOL_PROGRESS_EN[pending.tool] || "Processing...") : t("Đang suy nghĩ...", "Thinking...")}
                       </p>
                     )}
@@ -308,7 +306,7 @@ export default function TutorChat({ conversationId, onConversationChange, course
         {announcement}
       </p>
 
-      <form onSubmit={onSubmit} className="flex items-end gap-2">
+      <form onSubmit={onSubmit} className="flex items-end gap-2 rounded border border-paper-300 bg-card p-2">
         <label htmlFor={`chat-input-${lessonId || "main"}`} className="sr-only">
           {t("Tin nhắn", "Message")}
         </label>
@@ -321,7 +319,7 @@ export default function TutorChat({ conversationId, onConversationChange, course
           onKeyDown={onKeyDown}
           maxLength={4000}
           placeholder={t("Nhập câu hỏi... (Enter để gửi, Shift+Enter để xuống dòng)", "Ask a question... (Enter to send, Shift+Enter for a new line)")}
-          className={`${inputClass} resize-none`}
+          className={`${inputClass} min-w-0 flex-1 resize-none font-serif focus:border-transparent`}
         />
         {pending ? (
           <button type="button" aria-label={t("Dừng", "Stop")} className="btn-secondary h-11 shrink-0 gap-2" onClick={() => controllerRef.current?.abort()}>

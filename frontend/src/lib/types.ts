@@ -77,7 +77,11 @@ export interface ArticleCard {
   category: Category | null;
 }
 
-export interface Article extends ArticleCard {
+export interface PublishedArticleCard extends ArticleCard {
+  readingMinutes: number;
+}
+
+export interface Article extends PublishedArticleCard {
   content: string;
   categoryId: string | null;
   canManage: boolean;

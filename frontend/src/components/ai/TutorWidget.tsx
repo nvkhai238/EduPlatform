@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, Loader2, X } from "lucide-react";
+import { Bot, X } from "lucide-react";
 import api from "@/lib/api";
 import type { Conversation } from "@/lib/types";
+import { Loading } from "@/components/common";
 import TutorChat from "./TutorChat";
 import { useLanguage } from "@/lib/i18n";
 
@@ -42,21 +43,21 @@ export default function TutorWidget({ courseId, lessonId, lessonTitle }: { cours
   return (
     <>
       {/* Stays mounted (only hidden) so focus can return to it. */}
-      <button ref={buttonRef} type="button" onClick={() => setOpen(true)} className={`btn-primary fixed bottom-4 right-4 z-40 gap-2 rounded-full shadow-lg ${open ? "hidden" : ""}`} aria-label={t("Mở Gia sư AI", "Open AI Tutor")} aria-haspopup="dialog">
+      <button ref={buttonRef} type="button" onClick={() => setOpen(true)} className={`btn-primary sm:fixed sm:bottom-4 sm:right-4 sm:z-40 gap-2 ${open ? "hidden" : ""}`} aria-label={t("Mở Gia sư AI", "Open AI Tutor")} aria-haspopup="dialog">
         <Bot className="h-5 w-5" />
-        Ask AI
+        {t("Hỏi AI", "Ask AI")}
       </button>
       {open && (
-        <div ref={panelRef} role="dialog" aria-label={`Gia sư AI · ${lessonTitle}`} className="fixed inset-0 z-50 flex flex-col gap-3 bg-white p-4 shadow-sm sm:inset-auto sm:bottom-4 sm:right-4 sm:h-[600px] sm:max-h-[calc(100vh-2rem)] sm:w-[400px] sm:rounded-xl sm:border sm:border-stone-200">
-          <div className="flex items-start gap-2">
-            <Bot className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" />
+        <div ref={panelRef} role="dialog" aria-label={`${t("Gia sư AI", "AI Tutor")} · ${lessonTitle}`} className="fixed inset-0 z-50 flex flex-col gap-3 border-l border-paper-300 bg-card p-4 shadow-float sm:inset-y-3 sm:left-auto sm:right-3 sm:w-[min(28rem,90vw)] sm:rounded sm:border">
+          <div className="flex items-start gap-3 border-b-4 border-double border-paper-300 pb-3">
+            <Bot className="mt-0.5 h-5 w-5 shrink-0 text-primary-700" />
             <div className="min-w-0 flex-1">
-              <p className="font-bold text-zinc-900">{t("Gia sư AI", "AI Tutor")}</p>
-              <p className="truncate text-xs text-zinc-500">{lessonTitle}</p>
+              <p className="font-display text-2xl font-semibold text-ink-900">{t("Gia sư AI", "AI Tutor")}</p>
+              <p className="truncate text-xs text-ink-500">{lessonTitle}</p>
             </div>
             <button
               type="button"
-              className="rounded-lg p-1.5 text-zinc-500 hover:bg-stone-100"
+              className="rounded p-1.5 text-ink-500 hover:bg-paper-100"
               aria-label={t("Đóng Gia sư AI", "Close AI Tutor")}
               onClick={() => setOpen(false)}
             >
@@ -64,8 +65,8 @@ export default function TutorWidget({ courseId, lessonId, lessonTitle }: { cours
             </button>
           </div>
           {conversation.isLoading ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("Đang tải...", "Loading...")}
+            <div className="flex flex-1 items-center justify-center text-sm text-ink-500">
+              <Loading />
             </div>
           ) : (
             <TutorChat

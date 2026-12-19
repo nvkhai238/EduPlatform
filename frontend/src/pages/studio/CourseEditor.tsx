@@ -43,21 +43,21 @@ function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved
   };
 
   return (
-    <form onSubmit={submit} className="card space-y-4">
-      <h2 className="text-lg font-bold text-zinc-900">{t("Thông tin khóa học", "Course details")}</h2>
-      <div>
+    <form onSubmit={submit} className="card grid min-w-0 gap-4 md:grid-cols-2">
+      <h2 className="border-b border-paper-300 pb-3 font-display text-2xl font-semibold md:col-span-2">{t("Thông tin khóa học", "Course details")}</h2>
+      <div className="md:col-span-2">
         <label htmlFor="c-title" className={labelClass}>
           {t("Tiêu đề", "Title")}
         </label>
         <input id="c-title" required value={form.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
       </div>
-      <div>
+      <div className="md:col-span-2">
         <label htmlFor="c-desc" className={labelClass}>
           {t("Mô tả", "Description")}
         </label>
         <textarea id="c-desc" required rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} className={inputClass} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 md:col-span-2">
         <div>
           <label htmlFor="c-level" className={labelClass}>
             {t("Trình độ", "Level")}
@@ -94,11 +94,11 @@ function CourseDetailsForm({ course, onSaved }: { course?: CourseDetail; onSaved
         </label>
         <input id="c-thumb" type="url" value={form.thumbnail} onChange={(e) => set("thumbnail", e.target.value)} placeholder="https://..." className={inputClass} />
       </div>
-      <label className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
-        <input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} className="h-4 w-4 accent-teal-600" />
+      <label className="flex items-center gap-3 self-end rounded border border-paper-300 bg-paper-100 px-3 py-2 text-sm font-semibold text-ink-700">
+        <input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} className="h-4 w-4 shrink-0 accent-primary-700" />
         {t("Đã xuất bản (hiển thị trong danh mục và được lập chỉ mục cho Gia sư AI)", "Published (visible in the catalog and indexed for the AI Tutor)")}
       </label>
-      <button type="submit" className="btn-primary" disabled={save.isPending}>
+      <button type="submit" className="btn-primary justify-self-start md:col-span-2" disabled={save.isPending}>
         {save.isPending ? t("Đang lưu...", "Saving...") : course ? t("Lưu thông tin", "Save details") : t("Tạo khóa học", "Create course")}
       </button>
     </form>
@@ -159,7 +159,7 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
   const prefix = lesson?.id || `new-${sectionId}`;
   return (
     <form
-      className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4"
+      className="card min-w-0 space-y-4 border-l-[3px] border-l-accent-500 !p-4"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
@@ -201,7 +201,7 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
               <label htmlFor={`${prefix}-file`} className={labelClass}>
                 {t("...hoặc tải tệp video lên", "...or upload a video file")}
               </label>
-              <input id={`${prefix}-file`} type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block w-full text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white" />
+              <input id={`${prefix}-file`} type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block w-full text-sm text-ink-600 file:mr-3 file:rounded file:border-0 file:bg-primary-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-card" />
             </div>
           )}
         </div>
@@ -218,8 +218,8 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
         </label>
         <textarea id={`${prefix}-content`} rows={8} value={form.content} onChange={(e) => set("content", e.target.value)} placeholder={t("Viết nội dung bài học. Ngăn cách các đoạn bằng một dòng trống.", "Write lesson content. Separate paragraphs with a blank line.")} className={inputClass} />
       </div>
-      <label className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
-        <input type="checkbox" checked={form.isFree} onChange={(e) => set("isFree", e.target.checked)} className="h-4 w-4 accent-teal-600" />
+      <label className="flex items-center gap-2 text-sm font-semibold text-ink-700">
+        <input type="checkbox" checked={form.isFree} onChange={(e) => set("isFree", e.target.checked)} className="h-4 w-4 shrink-0 accent-primary-700" />
         {t("Học thử miễn phí (hiển thị khi chưa đăng ký)", "Free preview (visible without enrolling)")}
       </label>
       <div className="flex gap-2">
@@ -252,8 +252,8 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-      <div className="flex flex-wrap items-center gap-2 bg-stone-50 px-4 py-3">
+    <div className="card !p-0">
+      <div className="flex flex-wrap items-center gap-2 border-b border-paper-300 bg-paper-100 px-4 py-3">
         {renaming ? (
           <form
             className="flex flex-1 gap-2"
@@ -272,26 +272,26 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
             </button>
           </form>
         ) : (
-          <h3 className="flex-1 font-bold text-zinc-800">
+          <h3 className="min-w-28 flex-1 break-words font-display text-lg font-semibold text-ink-900">
             {index + 1}. {section.title}
           </h3>
         )}
         <div className="flex gap-1">
-          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-white disabled:opacity-30" aria-label={t("Chuyển chương lên", "Move section up")} disabled={index === 0} onClick={() => onMove(-1)}>
+          <button type="button" className="rounded p-2 text-ink-500 hover:bg-card disabled:opacity-30" aria-label={t("Chuyển chương lên", "Move section up")} disabled={index === 0} onClick={() => onMove(-1)}>
             <ChevronUp className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-white disabled:opacity-30" aria-label={t("Chuyển chương xuống", "Move section down")} disabled={index === total - 1} onClick={() => onMove(1)}>
+          <button type="button" className="rounded p-2 text-ink-500 hover:bg-card disabled:opacity-30" aria-label={t("Chuyển chương xuống", "Move section down")} disabled={index === total - 1} onClick={() => onMove(1)}>
             <ChevronDown className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-white" aria-label={t("Đổi tên chương", "Rename section")} onClick={() => setRenaming((r) => !r)}>
+          <button type="button" className="rounded p-2 text-ink-500 hover:bg-card" aria-label={t("Đổi tên chương", "Rename section")} onClick={() => setRenaming((r) => !r)}>
             <Pencil className="h-4 w-4" />
           </button>
-          <button type="button" className="rounded-lg p-2 text-red-500 hover:bg-white" aria-label={t("Xóa chương", "Delete section")} onClick={() => window.confirm(`${t("Xóa chương", "Delete section")} "${section.title}" ${t("và tất cả bài học trong chương này?", "and all its lessons?")}`) && mutate.mutate(() => api.delete(`/sections/${section.id}`))}>
+          <button type="button" className="btn-danger !p-2" aria-label={t("Xóa chương", "Delete section")} onClick={() => window.confirm(`${t("Xóa chương", "Delete section")} "${section.title}" ${t("và tất cả bài học trong chương này?", "and all its lessons?")}`) && mutate.mutate(() => api.delete(`/sections/${section.id}`))}>
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>
-      <ul className="divide-y divide-stone-100">
+      <ul className="divide-y divide-paper-300">
         {section.lessons.map((lesson) => (
           <li key={lesson.id} className="px-4 py-3">
             {editing === lesson.id ? (
@@ -299,21 +299,21 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
             ) : editing === `quiz:${lesson.id}` ? (
               <QuizEditor lessonId={lesson.id} lessonTitle={lesson.title} onDone={done} />
             ) : (
-              <div className="flex items-center gap-3 text-sm">
-                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-teal-600" /> : lesson.type === "QUIZ" ? <ListChecks className="h-4 w-4 shrink-0 text-teal-600" /> : <FileText className="h-4 w-4 shrink-0 text-teal-600" />}
-                <span className="min-w-0 flex-1 truncate text-zinc-700">{lesson.title}</span>
-                {lesson.isFree && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{t("Học thử", "Preview")}</span>}
-                {!lesson.content && lesson.type !== "QUIZ" && <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline">{t("Chưa có nội dung cho AI", "No content for AI Tutor")}</span>}
-                <span className="text-xs text-zinc-400">{lesson.duration || 0} {t("phút", "min")}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-primary-700" /> : lesson.type === "QUIZ" ? <ListChecks className="h-4 w-4 shrink-0 text-primary-700" /> : <FileText className="h-4 w-4 shrink-0 text-primary-700" />}
+                <span className="min-w-24 flex-1 break-words text-ink-700">{lesson.title}</span>
+                {lesson.isFree && <span className="rounded-full tracking-wide [font-variant-caps:all-small-caps] bg-accent-100 px-2 py-0.5 text-xs font-semibold text-accent-700">{t("Học thử", "Preview")}</span>}
+                {!lesson.content && lesson.type !== "QUIZ" && <span className="rounded-full tracking-wide [font-variant-caps:all-small-caps] bg-paper-200 px-2 py-0.5 text-xs font-semibold text-ink-700">{t("Chưa có nội dung cho AI", "No content for AI Tutor")}</span>}
+                <span className="text-xs tabular-nums text-ink-500">{lesson.duration || 0} {t("phút", "min")}</span>
                 {lesson.type === "QUIZ" && (
-                  <button type="button" className="rounded-lg px-2 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-50" onClick={() => setEditing(`quiz:${lesson.id}`)}>
+                  <button type="button" className="rounded px-2 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-50" onClick={() => setEditing(`quiz:${lesson.id}`)}>
                     {t("Sửa câu hỏi", "Edit questions")}
                   </button>
                 )}
-                <button type="button" className="rounded-lg p-1.5 text-zinc-500 hover:bg-stone-100" aria-label={`${t("Chỉnh sửa", "Edit")} ${lesson.title}`} onClick={() => setEditing(lesson.id)}>
+                <button type="button" className="rounded p-1.5 text-ink-500 hover:bg-paper-100" aria-label={`${t("Chỉnh sửa", "Edit")} ${lesson.title}`} onClick={() => setEditing(lesson.id)}>
                   <Pencil className="h-4 w-4" />
                 </button>
-                <button type="button" className="rounded-lg p-1.5 text-red-500 hover:bg-red-50" aria-label={`${t("Xóa", "Delete")} ${lesson.title}`} onClick={() => window.confirm(`${t("Xóa bài học", "Delete lesson")} "${lesson.title}"?`) && mutate.mutate(() => api.delete(`/lessons/${lesson.id}`))}>
+                <button type="button" className="btn-danger !p-1.5" aria-label={`${t("Xóa", "Delete")} ${lesson.title}`} onClick={() => window.confirm(`${t("Xóa bài học", "Delete lesson")} "${lesson.title}"?`) && mutate.mutate(() => api.delete(`/lessons/${lesson.id}`))}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -324,7 +324,7 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
           {editing === "new" ? (
             <LessonForm sectionId={section.id} nextPosition={section.lessons.length} onDone={done} />
           ) : (
-            <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-900" onClick={() => setEditing("new")}>
+            <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-600" onClick={() => setEditing("new")}>
               <Plus className="h-4 w-4" /> {t("Thêm bài học", "Add lesson")}
             </button>
           )}
@@ -381,7 +381,7 @@ export default function CourseEditor() {
 
   return (
     <div className="space-y-6">
-      <Link to="/studio/courses" className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700 hover:text-teal-900">
+      <Link to="/studio/courses" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-600">
         <ArrowLeft className="h-4 w-4" /> {t("Tất cả khóa học", "All courses")}
       </Link>
       <PageHeader
@@ -407,12 +407,12 @@ export default function CourseEditor() {
 
       {!isNew && course.data && (
         <section className="space-y-4">
-          <h2 className="text-lg font-bold text-zinc-900">{t("Giáo trình", "Curriculum")}</h2>
+          <h2 className="border-b border-paper-300 pb-3 font-display text-2xl font-semibold text-ink-900">{t("Giáo trình", "Curriculum")}</h2>
           {course.data.sections.map((section, i) => (
             <SectionBlock key={section.id} section={section} index={i} total={course.data!.sections.length} onMove={(direction) => move.mutate({ index: i, direction })} onChanged={refresh} />
           ))}
           <form
-            className="card flex gap-2 !p-4"
+            className="card flex flex-col gap-2 !p-4 sm:flex-row"
             onSubmit={(e) => {
               e.preventDefault();
               if (sectionTitle.trim()) addSection.mutate();

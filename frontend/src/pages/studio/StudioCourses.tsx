@@ -1,3 +1,4 @@
+import StudioTable from "./StudioTable";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -51,17 +52,19 @@ export default function StudioCourses() {
       ) : error ? (
         <ErrorBox message={apiError(error, t("Không thể tải dữ liệu. Vui lòng thử lại.", "Could not load data. Please try again."))} />
       ) : !data?.length ? (
-        <EmptyState title={t("Chưa có khóa học", "No courses yet")}>{t("Chọn “Khóa học mới” để bắt đầu.", "Select “New course” to get started.")}</EmptyState>
+        <EmptyState title={t("Chưa có khóa học", "No courses yet")}>
+          <Link to="/studio/courses/new" className="btn-secondary">{t("Khóa học mới", "New course")}</Link>
+        </EmptyState>
       ) : (
-        <ul className="space-y-3">
+        <StudioTable
+          title={t("Khóa học", "Courses")}
+          columns={[t("Khóa học", "Course"), t("Trạng thái", "Status"), t("Thao tác", "Actions")]}
+        >
           {data.map((c) => (
-            <li key={c.id} className="card flex flex-col gap-4 !p-4 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-bold text-zinc-900">{c.title}</h2>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.isPublished ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{c.isPublished ? t("Đã xuất bản", "Published") : t("Bản nháp", "Draft")}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+            <tr key={c.id}>
+              <td className="px-4 py-3">
+                <h2 className="font-display text-lg font-semibold text-ink-900">{c.title}</h2>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-500">
                   <LevelBadge level={c.level} />
                   <span>{c._count.sections} {t("chương", "sections")}</span>
                   <span>{c._count.enrollments} {t("học viên", "students")}</span>
@@ -69,29 +72,34 @@ export default function StudioCourses() {
                   <span>{t("Cập nhật", "Updated")} {formatDate(c.updatedAt)}</span>
                   {c.teacher && <span>{t("bởi", "by")} {c.teacher.name}</span>}
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-secondary !px-3" onClick={() => togglePublish.mutate(c)} disabled={togglePublish.isPending}>
-                  {c.isPublished ? t("Gỡ xuất bản", "Unpublish") : t("Xuất bản", "Publish")}
-                </button>
-                <Link to={`/courses/${c.id}`} className="btn-secondary !px-3" aria-label={`${t("Xem trước", "Preview")} ${c.title}`}>
-                  <Eye className="h-4 w-4" />
-                </Link>
-                <Link to={`/studio/courses/${c.id}`} className="btn-secondary !px-3" aria-label={`${t("Chỉnh sửa", "Edit")} ${c.title}`}>
-                  <Pencil className="h-4 w-4" />
-                </Link>
-                <button
-                  type="button"
-                  className="btn-secondary !px-3 text-red-600"
-                  aria-label={`${t("Xóa", "Delete")} ${c.title}`}
-                  onClick={() => window.confirm(`${t("Xóa", "Delete")} "${c.title}"? ${t("Học viên và tiến độ cũng sẽ bị xóa.", "Enrollments and progress will also be removed.")}`) && remove.mutate(c.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </li>
+              </td>
+              <td className="whitespace-nowrap px-4 py-3">
+                <span className={`rounded-full tracking-wide [font-variant-caps:all-small-caps] px-2.5 py-0.5 text-xs font-semibold ${c.isPublished ? "bg-olive-100 text-olive-700" : "bg-accent-100 text-accent-700"}`}>{c.isPublished ? t("Đã xuất bản", "Published") : t("Bản nháp", "Draft")}</span>
+              </td>
+              <td className="px-4 py-3">
+                <div className="flex justify-start gap-1">
+                  <button type="button" className="btn-secondary !px-2.5 !py-1.5" onClick={() => togglePublish.mutate(c)} disabled={togglePublish.isPending}>
+                    {c.isPublished ? t("Gỡ xuất bản", "Unpublish") : t("Xuất bản", "Publish")}
+                  </button>
+                  <Link to={`/courses/${c.id}`} className="btn-secondary !px-2.5 !py-1.5" aria-label={`${t("Xem trước", "Preview")} ${c.title}`}>
+                    <Eye className="h-4 w-4" />
+                  </Link>
+                  <Link to={`/studio/courses/${c.id}`} className="btn-secondary !px-2.5 !py-1.5" aria-label={`${t("Chỉnh sửa", "Edit")} ${c.title}`}>
+                    <Pencil className="h-4 w-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn-danger !px-2.5 !py-1.5"
+                    aria-label={`${t("Xóa", "Delete")} ${c.title}`}
+                    onClick={() => window.confirm(`${t("Xóa", "Delete")} "${c.title}"? ${t("Học viên và tiến độ cũng sẽ bị xóa.", "Enrollments and progress will also be removed.")}`) && remove.mutate(c.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </td>
+            </tr>
           ))}
-        </ul>
+        </StudioTable>
       )}
     </div>
   );

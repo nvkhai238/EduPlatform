@@ -1,21 +1,21 @@
 import { Outlet, useLocation } from "react-router-dom";
+import { useLanguage } from "@/lib/i18n";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 
 export default function Layout() {
   const { pathname } = useLocation();
-  const isLearningWorkspace = pathname.startsWith("/learn/");
-  const isAIWorkspace = pathname === "/ai-assistant";
-  const isStudioWorkspace = pathname.startsWith("/studio");
-  const isWorkspace = isLearningWorkspace || isAIWorkspace || isStudioWorkspace;
+  const { t } = useLanguage();
+  const workspace = pathname.startsWith("/learn/") || pathname === "/ai-assistant" || pathname.startsWith("/studio");
 
   return (
-    <div className={`app-shell flex min-h-screen flex-col ${isWorkspace ? "workspace-shell" : ""}`}>
+    <div className="flex min-h-screen flex-col">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-[60] focus:bg-card focus:p-2">
+        {t("Đến nội dung chính", "Skip to content")}
+      </a>
       <Navbar />
-      <main className={`min-w-0 flex-1 ${isWorkspace ? "workspace-main" : "px-4 pb-12 pt-8 sm:px-6 lg:px-8"}`}>
-        {isWorkspace ? <Outlet /> : <div className="mx-auto w-full max-w-7xl"><Outlet /></div>}
-      </main>
-      {!isWorkspace && <Footer />}
+      <main id="main-content" tabIndex={-1} className={`min-w-0 flex-1 ${pathname.startsWith("/studio") ? "" : "page-width pb-14 pt-7 md:pt-10"}`}><Outlet /></main>
+      {!workspace && <Footer />}
     </div>
   );
 }

@@ -23,7 +23,7 @@ export default function GoogleButton({ label, onSuccess, onError }: { label: str
   });
 
   return (
-    <button type="button" className="inline-flex w-full items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-zinc-700 transition hover:border-zinc-400" onClick={() => login()}>
+    <button type="button" className="btn-secondary w-full" onClick={() => login()}>
       {label}
     </button>
   );

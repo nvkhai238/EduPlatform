@@ -546,10 +546,10 @@ async function main() {
   }
 
   const quizAttempts = [
-    { student: 'student', course: 'React Fundamentals', answers: [1, 2, 1, 2], score: 1, passed: true, daysAgo: 1 },
-    { student: 's2', course: 'Node.js and Express REST APIs', answers: [1, 1, 1, 0], score: 0.75, passed: true, daysAgo: 2 },
-    { student: 's3', course: 'Machine Learning Foundations', answers: [2, 1, 0, 2], score: 0.5, passed: false, daysAgo: 3 },
-    { student: 's4', course: 'Cấu trúc dữ liệu và giải thuật', answers: [0, 1, 0, 2], score: 0.75, passed: true, daysAgo: 4 },
+    { student: 'student', course: 'React Fundamentals', answers: [1, 2, 1, 2], score: 100, passed: true, daysAgo: 1 },
+    { student: 's2', course: 'Node.js and Express REST APIs', answers: [1, 1, 1, 0], score: 75, passed: true, daysAgo: 2 },
+    { student: 's3', course: 'Machine Learning Foundations', answers: [2, 1, 0, 2], score: 50, passed: false, daysAgo: 3 },
+    { student: 's4', course: 'Cấu trúc dữ liệu và giải thuật', answers: [0, 1, 0, 2], score: 75, passed: true, daysAgo: 4 },
   ];
   for (const attempt of quizAttempts) {
     const lesson = quizLessonsByCourse[attempt.course];

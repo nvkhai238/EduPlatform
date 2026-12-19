@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import {
   Toast,
@@ -9,10 +10,11 @@ import {
 } from "@/components/ui/toast";
 
 export function Toaster() {
+  const { t } = useLanguage();
   const { toasts } = useToast();
 
   return (
-    <ToastProvider>
+    <ToastProvider label={t("Thông báo", "Notification")}>
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
@@ -23,11 +25,11 @@ export function Toaster() {
               )}
             </div>
             {action}
-            <ToastClose />
+            <ToastClose aria-label={t("Đóng thông báo", "Dismiss notification")} />
           </Toast>
         );
       })}
-      <ToastViewport />
+      <ToastViewport label={t("Thông báo ({hotkey})", "Notifications ({hotkey})")} />
     </ToastProvider>
   );
 }

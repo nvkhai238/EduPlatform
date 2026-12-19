@@ -21,24 +21,34 @@ export default function StudioLayout() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-8 sm:px-6 lg:px-8">
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr] lg:items-start">
-        <nav aria-label="Studio" className="lg:sticky lg:top-24">
-          <p className="mb-2 hidden px-3 text-xs font-semibold text-zinc-500 lg:block">{isAdmin ? t("Quản trị hệ thống", "Administration") : t("Không gian giảng viên", "Instructor space")}</p>
-          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
+    <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:py-8">
+      <aside className="min-w-0 self-start border border-paper-300 bg-paper-100 lg:sticky lg:top-24 lg:col-span-3 xl:col-span-2">
+        <p className="eyebrow border-b border-paper-300 px-3 py-2.5 lg:py-3">
+          {isAdmin ? t("Quản trị hệ thống", "Administration") : t("Không gian giảng viên", "Instructor space")}
+        </p>
+        <nav aria-label="Studio">
+          <ul className="flex overflow-x-auto p-1 lg:flex-col">
             {links.map(({ to, label, icon: Icon, end }) => (
               <li key={to} className="shrink-0">
-                <NavLink to={to} end={end} className={({ isActive }) => `flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? "bg-[#E8F3F0] text-teal-900" : "bg-white text-zinc-600 hover:bg-stone-100 lg:bg-transparent"}`}>
-                  <Icon className="h-4 w-4" />
+                <NavLink
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 whitespace-nowrap border-l-[3px] lg:whitespace-normal px-3 py-2 text-sm font-semibold transition-colors ${isActive
+                      ? "border-accent-500 bg-card text-primary-700"
+                      : "border-transparent text-ink-700 hover:bg-paper-200"}`
+                  }
+                >
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                   {label}
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="min-w-0">
-          <Outlet />
-        </div>
+      </aside>
+      <div className="min-w-0 lg:col-span-9 xl:col-span-10 [&_.ornament]:hidden">
+        <Outlet />
       </div>
     </div>
   );
