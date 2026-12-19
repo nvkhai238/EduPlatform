@@ -190,3 +190,9 @@ e2e/report/
 e2e/test-results/
 
 stitch_eduplatform_ai_edtech_webapp
+
+# Python retrieval service
+rag-service/.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
