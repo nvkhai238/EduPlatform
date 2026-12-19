@@ -11,11 +11,61 @@ const chains = new Map();
 
 const toVector = (values) => `[${values.join(',')}]`;
 
+async function ragRequest(path, method, body, timeout) {
+  const response = await fetch(
+    `${process.env.RAG_SERVICE_URL.replace(/\/$/, '')}${path}`,
+    {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.RAG_SERVICE_TOKEN}`,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeout),
+    },
+  );
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function replaceSources(scope, documents) {
+  if (process.env.RAG_SERVICE_URL) {
+    try {
+      const { chunks } = await ragRequest(
+        '/sources',
+        'PUT',
+        { scope, documents },
+        60000,
+      );
+      if (!Number.isSafeInteger(chunks) || chunks < 0)
+        throw new Error('Invalid sources response');
+      return chunks;
+    } catch (error) {
+      console.warn(
+        'RAG service failed, using in-process indexing:',
+        error.message,
+      );
+    }
+  }
+  await prisma.knowledgeChunk.deleteMany({ where: scope });
+  return saveChunks(
+    documents.flatMap(({ text, chunk, ...row }) =>
+      (chunk ? chunkText(text) : [text]).map((content) => ({
+        ...row,
+        content,
+      })),
+    ),
+  );
+}
+
 async function saveChunks(rows) {
   if (!rows.length) return 0;
 
   const created = await prisma.knowledgeChunk.createManyAndReturn({
-    data: rows.map((row) => ({ ...row, searchText: fold(`${row.title} ${row.content}`) })),
+    data: rows.map((row) => ({
+      ...row,
+      searchText: fold(`${row.title} ${row.content}`),
+    })),
     select: { id: true },
   });
   await prisma.$executeRaw`
@@ -24,13 +74,17 @@ async function saveChunks(rows) {
 
   for (let i = 0; i < rows.length; i += EMBED_BATCH) {
     const batch = rows.slice(i, i + EMBED_BATCH);
-    const vectors = await embed(batch.map((row) => `${row.title}\n${row.content}`));
+    const vectors = await embed(
+      batch.map((row) => `${row.title}\n${row.content}`),
+    );
     if (!vectors) break;
     const usable = vectors
       .map((vector, j) => ({ id: created[i + j].id, vector }))
       .filter(({ vector }) => vector?.length === EMBEDDING_DIMENSIONS);
     if (usable.length !== vectors.length) {
-      console.warn(`Embedding model must return ${EMBEDDING_DIMENSIONS} dimensions; some chunks stay lexical-only.`);
+      console.warn(
+        `Embedding model must return ${EMBEDDING_DIMENSIONS} dimensions; some chunks stay lexical-only.`,
+      );
     }
     if (!usable.length) continue;
     await prisma.$executeRaw`
@@ -56,8 +110,7 @@ const knowledgeService = {
       },
     });
 
-    await prisma.knowledgeChunk.deleteMany({ where: { courseId } });
-    if (!course || !course.isPublished) return 0;
+    if (!course?.isPublished) return replaceSources({ courseId }, []);
 
     const outline = course.sections
       .map(
@@ -72,7 +125,9 @@ const knowledgeService = {
         sourceId: course.id,
         courseId: course.id,
         title: `Course: ${course.title}`,
-        content: [
+        chunk: false,
+        isPublic: true,
+        text: [
           course.description,
           `Level: ${course.level}. Category: ${course.category?.name || 'General'}. Instructor: ${course.teacher.name}.`,
           `Curriculum:\n${outline}`,
@@ -84,54 +139,61 @@ const knowledgeService = {
       for (const lesson of section.lessons) {
         // Seeded/auto descriptions often repeat the first line of the content; skip the duplicate.
         const description =
-          lesson.description && !lesson.content?.includes(lesson.description) ? lesson.description : null;
+          lesson.description && !lesson.content?.includes(lesson.description)
+            ? lesson.description
+            : null;
         const body = [description, lesson.content].filter(Boolean).join('\n\n');
-        for (const piece of chunkText(body || lesson.title)) {
-          rows.push({
-            sourceType: 'LESSON',
-            sourceId: lesson.id,
-            courseId: course.id,
-            title: `${course.title} / ${lesson.title}`,
-            content: piece,
-            // Paid lesson text is only retrieved for users who may view the course.
-            isPublic: lesson.isFree,
-          });
-        }
+        rows.push({
+          sourceType: 'LESSON',
+          sourceId: lesson.id,
+          courseId: course.id,
+          title: `${course.title} / ${lesson.title}`,
+          text: body || lesson.title,
+          chunk: true,
+          isPublic: lesson.isFree,
+        });
       }
     }
 
-    return saveChunks(rows);
+    return replaceSources({ courseId }, rows);
   },
 
   async indexArticle(articleId) {
-    const article = await prisma.article.findUnique({ where: { id: articleId } });
-    await prisma.knowledgeChunk.deleteMany({
-      where: { sourceType: 'ARTICLE', sourceId: articleId },
+    const article = await prisma.article.findUnique({
+      where: { id: articleId },
     });
-    if (!article || article.status !== 'PUBLISHED') return 0;
+    const scope = { sourceType: 'ARTICLE', sourceId: articleId };
+    if (article?.status !== 'PUBLISHED') return replaceSources(scope, []);
 
-    const body = [article.excerpt, article.content].filter(Boolean).join('\n\n');
-    return saveChunks(
-      chunkText(body).map((piece) => ({
-        sourceType: 'ARTICLE',
-        sourceId: article.id,
+    return replaceSources(scope, [
+      {
+        ...scope,
         courseId: null,
         title: `Article: ${article.title}`,
-        content: piece,
-      })),
-    );
+        text: [article.excerpt, article.content].filter(Boolean).join('\n\n'),
+        chunk: true,
+        isPublic: true,
+      },
+    ]);
   },
 
   async reindexAll() {
     await prisma.knowledgeChunk.deleteMany({});
     const [courses, articles] = await Promise.all([
-      prisma.course.findMany({ where: { isPublished: true }, select: { id: true } }),
-      prisma.article.findMany({ where: { status: 'PUBLISHED' }, select: { id: true } }),
+      prisma.course.findMany({
+        where: { isPublished: true },
+        select: { id: true },
+      }),
+      prisma.article.findMany({
+        where: { status: 'PUBLISHED' },
+        select: { id: true },
+      }),
     ]);
 
     let chunks = 0;
     for (const course of courses) chunks += await this.indexCourse(course.id);
-    for (const article of articles) chunks += await this.indexArticle(article.id);
+    for (const article of articles)
+      chunks += await this.indexArticle(article.id);
     return { courses: courses.length, articles: articles.length, chunks };
   },
 
@@ -143,7 +205,9 @@ const knowledgeService = {
   queue(key, fn) {
     const job = (chains.get(key) || Promise.resolve())
       .then(fn)
-      .catch((error) => console.error(`Knowledge indexing failed (${key}):`, error));
+      .catch((error) =>
+        console.error(`Knowledge indexing failed (${key}):`, error),
+      );
     chains.set(key, job);
     job.then(() => chains.get(key) === job && chains.delete(key));
   },
@@ -155,15 +219,46 @@ const knowledgeService = {
    */
   async retrieve(query, { user, courseId, limit = 5 } = {}) {
     const allowed = await accessibleCourseIds(user);
+    if (process.env.RAG_SERVICE_URL) {
+      try {
+        const { results } = await ragRequest(
+          '/search',
+          'POST',
+          {
+            query,
+            allowed_course_ids: allowed,
+            course_id: courseId ?? null,
+            limit,
+          },
+          5000,
+        );
+        if (!Array.isArray(results)) throw new Error('Invalid search response');
+        return results;
+      } catch (error) {
+        console.warn(
+          'RAG service failed, using in-process retrieval:',
+          error.message,
+        );
+      }
+    }
     const accessFilter =
-      allowed === null ? Prisma.sql`TRUE` : Prisma.sql`("isPublic" OR "courseId" = ANY(${allowed}::text[]))`;
-    const courseFilter = courseId ? Prisma.sql`AND "courseId" = ${courseId}` : Prisma.empty;
+      allowed === null
+        ? Prisma.sql`TRUE`
+        : Prisma.sql`("isPublic" OR "courseId" = ANY(${allowed}::text[]))`;
+    const courseFilter = courseId
+      ? Prisma.sql`AND "courseId" = ${courseId}`
+      : Prisma.empty;
 
     const queryTokens = tokenize(query);
     // to_tsquery syntax is strict; keep plain alphanumeric terms only.
-    const terms = [...new Set(queryTokens)].filter((t) => /^[a-z0-9]+$/.test(t));
+    const terms = [...new Set(queryTokens)].filter((t) =>
+      /^[a-z0-9]+$/.test(t),
+    );
     const [queryVector] = (await embed([query])) || [];
-    const vector = queryVector?.length === EMBEDDING_DIMENSIONS ? toVector(queryVector) : null;
+    const vector =
+      queryVector?.length === EMBEDDING_DIMENSIONS
+        ? toVector(queryVector)
+        : null;
 
     const [lexicalIds, vectorIds] = await Promise.all([
       terms.length
@@ -184,7 +279,9 @@ const knowledgeService = {
         : [],
     ]);
 
-    const ids = [...new Set([...lexicalIds, ...vectorIds].map((row) => row.id))];
+    const ids = [
+      ...new Set([...lexicalIds, ...vectorIds].map((row) => row.id)),
+    ];
     if (!ids.length) return [];
 
     const chunks = await prisma.$queryRaw`
@@ -192,27 +289,32 @@ const knowledgeService = {
         ${vector ? Prisma.sql`CASE WHEN "embedding" IS NULL THEN 0 ELSE 1 - ("embedding" <=> ${vector}::vector) END` : Prisma.sql`0`}::float8 AS "cos"
       FROM "knowledge_chunks" WHERE "id" = ANY(${ids}::text[])`;
 
-    const lexical = bm25Scores(queryTokens, chunks.map((chunk) => tokenize(chunk.searchText)));
+    const lexical = bm25Scores(
+      queryTokens,
+      chunks.map((chunk) => tokenize(chunk.searchText)),
+    );
     const maxLexical = Math.max(...lexical) || 1;
 
-    return chunks
-      .map((chunk, i) => {
-        const lex = lexical[i] / maxLexical;
-        return { chunk, score: vector ? 0.7 * chunk.cos + 0.3 * lex : lex };
-      })
-      // Lexical scores are normalized to the best hit; weak matches are mostly shared common words.
-      .filter((item) => item.score > (vector ? 0.25 : 0.3))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, limit)
-      .map(({ chunk, score }) => ({
-        id: chunk.id,
-        sourceType: chunk.sourceType,
-        sourceId: chunk.sourceId,
-        courseId: chunk.courseId,
-        title: chunk.title,
-        content: chunk.content,
-        score: Number(score.toFixed(3)),
-      }));
+    return (
+      chunks
+        .map((chunk, i) => {
+          const lex = lexical[i] / maxLexical;
+          return { chunk, score: vector ? 0.7 * chunk.cos + 0.3 * lex : lex };
+        })
+        // Lexical scores are normalized to the best hit; weak matches are mostly shared common words.
+        .filter((item) => item.score > (vector ? 0.25 : 0.3))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, limit)
+        .map(({ chunk, score }) => ({
+          id: chunk.id,
+          sourceType: chunk.sourceType,
+          sourceId: chunk.sourceId,
+          courseId: chunk.courseId,
+          title: chunk.title,
+          content: chunk.content,
+          score: Number(score.toFixed(3)),
+        }))
+    );
   },
 
   async stats() {
@@ -221,12 +323,17 @@ const knowledgeService = {
       prisma.$queryRaw`SELECT count(*)::int AS n FROM "knowledge_chunks" WHERE "embedding" IS NOT NULL`.then(
         ([row]) => row.n,
       ),
-      prisma.knowledgeChunk.groupBy({ by: ['sourceType'], _count: { _all: true } }),
+      prisma.knowledgeChunk.groupBy({
+        by: ['sourceType'],
+        _count: { _all: true },
+      }),
     ]);
     return {
       total,
       embedded,
-      byType: Object.fromEntries(byType.map((row) => [row.sourceType, row._count._all])),
+      byType: Object.fromEntries(
+        byType.map((row) => [row.sourceType, row._count._all]),
+      ),
     };
   },
 };
