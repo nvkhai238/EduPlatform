@@ -28,6 +28,10 @@ export default defineConfig({
   outputDir: "test-results",
   use: {
     baseURL: "http://localhost:5174",
+    storageState: {
+      cookies: [],
+      origins: [{ origin: "http://localhost:5174", localStorage: [{ name: "eduplatform-lang", value: "en" }] }],
+    },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

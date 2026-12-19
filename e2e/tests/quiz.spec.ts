@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { courseId, enroll, lessonId, login, newStudent, SEED, signIn } from "./helpers";
 
-const QUIZ = "Quiz: React basics";
+const QUIZ = "Quiz: React components and state";
 
 test("a teacher edits the quiz; a student fails, retries and passes, completing the lesson", async ({ browser, request }) => {
   const id = await courseId(request, "React Fundamentals");
@@ -17,7 +17,7 @@ test("a teacher edits the quiz; a student fails, retries and passes, completing 
   await teacherPage.getByRole("button", { name: "Save quiz" }).click();
   await expect(teacherPage.getByText("Quiz saved")).toBeVisible();
 
-  // Student: answers come from the seed (correct options 2, 3, 2 in 1-based order).
+  // Student: answers come from the seed (correct options 2, 3, 2, 3 in 1-based order).
   const student = await newStudent(request);
   await enroll(request, student, id);
   const page = await (await browser.newContext()).newPage();
@@ -25,24 +25,28 @@ test("a teacher edits the quiz; a student fails, retries and passes, completing 
   await page.goto(`/learn/${id}/${lesson}`);
 
   const q1 = page.getByRole("group", { name: /What does useState return\? \(edited\)/ });
-  const q2 = page.getByRole("group", { name: /must list items/ });
+  const q2 = page.getByRole("group", { name: /React ask for a key/ });
   const q3 = page.getByRole("group", { name: /empty dependency array/ });
 
+  const q4 = page.getByRole("group", { name: /append an item/ });
+
   await q1.getByLabel("Only the current value").check();
-  await q2.getByLabel("key").check();
+  await q2.getByLabel("To identify items across renders").check();
   await q3.getByLabel("After every render").check();
-  await page.getByRole("button", { name: "Submit answers" }).click();
+  await q4.getByLabel("setItems([...items, item])").check();
+  await page.getByRole("button", { name: "Submit" }).click();
   await expect(page.getByRole("status")).toContainText("You need 70% to pass");
 
   await page.getByRole("button", { name: "Try again" }).click();
   await q1.getByLabel("The current value and a setter function").check();
-  await q2.getByLabel("key").check();
-  await q3.getByLabel("Once after the first render").check();
-  await page.getByRole("button", { name: "Submit answers" }).click();
+  await q2.getByLabel("To identify items across renders").check();
+  await q3.getByLabel("After the initial render").check();
+  await q4.getByLabel("setItems([...items, item])").check();
+  await page.getByRole("button", { name: "Submit" }).click();
   await expect(page.getByRole("status")).toContainText("Passed. Lesson completed.");
 
   // The outline marks the quiz lesson as done.
-  await expect(page.getByRole("link", { name: QUIZ }).locator("svg")).toHaveClass(/text-emerald-600/);
+  await expect(page.getByRole("link", { name: QUIZ }).locator("svg")).toHaveClass(/text-olive-700/);
 });
 
 test("the answer key never reaches a learner", async ({ request }) => {

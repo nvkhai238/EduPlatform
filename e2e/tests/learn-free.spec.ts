@@ -7,7 +7,7 @@ test("a student enrolls in a free course, completes a lesson, and sees it on the
   await signIn(page, student);
 
   await page.goto(`/courses/${id}`);
-  await page.getByRole("button", { name: "Enroll now" }).click();
+  await page.getByRole("button", { name: "Enroll in course" }).click();
   await expect(page).toHaveURL(new RegExp(`/learn/${id}/`));
 
   await page.getByRole("button", { name: "Mark as complete" }).click();
@@ -15,6 +15,6 @@ test("a student enrolls in a free course, completes a lesson, and sees it on the
   await expect(page.getByRole("button", { name: "Mark as complete" })).toBeVisible();
 
   await page.goto("/dashboard");
-  const finished = page.locator(".card", { has: page.getByRole("heading", { name: "Lessons finished" }) });
+  const finished = page.locator(".card", { has: page.getByRole("heading", { name: "Lessons completed" }) });
   await expect(finished).toContainText("1");
 });
