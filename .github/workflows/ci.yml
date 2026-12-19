@@ -39,6 +39,43 @@ jobs:
         working-directory: backend
       - run: npm test --workspace backend
 
+  rag-service:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_USER: eduplatform
+          POSTGRES_PASSWORD: eduplatform123
+          POSTGRES_DB: eduplatform_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U eduplatform" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://eduplatform:eduplatform123@localhost:5432/eduplatform_test
+      RAG_TEST_DATABASE_URL: postgresql://eduplatform:eduplatform123@localhost:5432/eduplatform_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy
+        working-directory: backend
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.8"
+          python-version: "3.12"
+      - run: uv sync --frozen
+        working-directory: rag-service
+      - run: uv run ruff check .
+        working-directory: rag-service
+      - run: uv run ruff format --check .
+        working-directory: rag-service
+      - run: uv run pytest
+        working-directory: rag-service
+
   frontend:
     runs-on: ubuntu-24.04
     steps:

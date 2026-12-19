@@ -27,6 +27,21 @@ services:
     networks:
       - eduplatform-network
 
+  rag-service:
+    build: ./rag-service
+    environment:
+      - DATABASE_URL=postgresql://eduplatform:eduplatform123@postgres:5432/eduplatform
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+      - RAG_SERVICE_TOKEN=${RAG_SERVICE_TOKEN:-dev-rag-token-change-me}
+    depends_on:
+      - postgres
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - eduplatform-network
+
   # Backend API
   backend:
     build:
@@ -41,6 +56,8 @@ services:
       - CORS_ORIGIN=http://localhost:5173
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
+      - RAG_SERVICE_URL=http://rag-service:8000
+      - RAG_SERVICE_TOKEN=${RAG_SERVICE_TOKEN:-dev-rag-token-change-me}
       - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
       - VNPAY_TMN_CODE=${VNPAY_TMN_CODE:-}

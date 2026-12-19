@@ -1,0 +1,12 @@
+[project]
+name = "eduplatform-rag"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi", "uvicorn", "psycopg[binary,pool]>=3.2", "httpx", "pydantic>=2"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = ["integration: requires a migrated PostgreSQL database with pgvector"]
