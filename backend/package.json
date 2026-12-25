@@ -15,6 +15,7 @@
     "lint": "eslint \"src/**/*.js\" \"prisma/**/*.js\"",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 \"src/**/*.test.js\"",
     "seed": "node prisma/seed.js",
+    "content:publish": "node prisma/publish-content.js",
     "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {

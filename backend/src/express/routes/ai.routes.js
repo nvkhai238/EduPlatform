@@ -1,6 +1,8 @@
 const { Router } = require('express');
 const { UserRole } = require('@prisma/client');
 const { requireAuth, requireRoles } = require('../middlewares/auth.middleware');
+const { requireAiQuota } = require('../middlewares/ai-quota.middleware');
+const { rateLimit } = require('../middlewares/rate-limit.middleware');
 const { validateBody } = require('../middlewares/validation.middleware');
 const { aiService } = require('../services/ai.service');
 const { knowledgeService } = require('../services/knowledge.service');
@@ -15,6 +17,9 @@ const {
 const aiRouter = Router();
 
 aiRouter.use(requireAuth);
+
+// Every call here is billed by the LLM or embedding provider: 30 per user per 15 minutes.
+const aiLimit = rateLimit({ max: 30, key: (req) => req.user.userId });
 
 aiRouter.get('/status', (_req, res) => res.json(aiService.status()));
 
@@ -61,7 +66,7 @@ aiRouter.get('/conversations/:id/messages', async (req, res, next) => {
   }
 });
 
-aiRouter.post('/chat', validateBody(aiChatSchema), async (req, res, next) => {
+aiRouter.post('/chat', aiLimit, requireAiQuota, validateBody(aiChatSchema), async (req, res, next) => {
   try {
     return res.json(await aiService.chat(req.user, req.body));
   } catch (error) {
@@ -70,7 +75,7 @@ aiRouter.post('/chat', validateBody(aiChatSchema), async (req, res, next) => {
 });
 
 // Server-sent events: conversation, tool, delta (many), done, or error. See SPEC.md 7.9.
-aiRouter.post('/chat/stream', validateBody(aiChatSchema), async (req, res) => {
+aiRouter.post('/chat/stream', aiLimit, requireAiQuota, validateBody(aiChatSchema), async (req, res) => {
   const controller = new AbortController();
   // res "close" before the response finished means the client went away (Stop button, closed tab).
   res.on('close', () => {
@@ -117,7 +122,7 @@ aiRouter.post('/learning-path', validateBody(aiLearningPathSchema), async (req, 
   }
 });
 
-aiRouter.post('/search', validateBody(aiSearchSchema), async (req, res, next) => {
+aiRouter.post('/search', aiLimit, validateBody(aiSearchSchema), async (req, res, next) => {
   try {
     const { query, courseId } = req.body;
     return res.json({ query, results: await aiService.search(req.user, query, courseId) });

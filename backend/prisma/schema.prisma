@@ -26,8 +26,20 @@ model User {
   conversations   Conversation[]
   quizAttempts    QuizAttempt[]
   orders          Order[]
+  aiUsage         AiUsage[]
 
   @@map("users")
+}
+
+/// LLM tokens spent per user per day (YYYY-MM-DD, GMT+7).
+model AiUsage {
+  userId String
+  day    String
+  tokens Int    @default(0)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("ai_usage")
 }
 
 model Category {

@@ -143,6 +143,17 @@ Express computes the allowed course IDs and sends them to FastAPI for retrieval.
 
 Compose configures the service URL. To connect a locally running backend, set `RAG_SERVICE_URL=http://localhost:8000` and use the same `RAG_SERVICE_TOKEN` in both processes. [Service setup, API and tests](rag-service/README.md).
 
+### Course library
+
+`npm run seed` wipes the database and is for development only. To add the course library to a database that is in use, production included, run:
+
+```bash
+bash scripts/fetch-videos.sh                       # CC BY 3.0 videos into backend/uploads/videos (needs ffmpeg)
+npm run content:publish --workspace backend        # creates missing courses and articles, then indexes them
+```
+
+It matches by title and never edits or deletes, so it can be run again. The text lives in `backend/prisma/content/`. New content belongs to `support@eduplatform.io.vn` (role `TEACHER`, random password; use "Forgot password" to sign in).
+
 ### Enabling the LLM
 
 Set in `backend/.env` and restart the API:
@@ -153,7 +164,7 @@ LLM_MODEL=gpt-4o-mini
 EMBEDDING_MODEL=text-embedding-3-small
 ```
 
-For another provider set `LLM_BASE_URL` too (for example `https://api.groq.com/openai/v1` with `EMBEDDING_MODEL=none`, or `http://localhost:11434/v1` for Ollama). After enabling embeddings, open Studio > AI knowledge > Rebuild index (or `POST /api/ai/knowledge/reindex`) so existing content gets vectors. The vector column is `vector(1536)`; a model with another size needs a migration and a reindex.
+For another provider set `LLM_BASE_URL` too (for example `http://localhost:11434/v1` for Ollama). When the chat provider has no embeddings API (DeepSeek, Groq), set `EMBEDDING_API_KEY` and `EMBEDDING_BASE_URL` to one that does, for example `https://openrouter.ai/api/v1` with `EMBEDDING_MODEL=qwen/qwen3-embedding-8b`, or set `EMBEDDING_MODEL=none` for full-text search only. The model must accept `dimensions: 1536`. After enabling embeddings, open Studio > AI knowledge > Rebuild index (or `POST /api/ai/knowledge/reindex`) so existing content gets vectors. The vector column is `vector(1536)`; a model with another size needs a migration and a reindex.
 
 ### Enabling VNPay
 
@@ -212,7 +223,7 @@ Full interactive docs: `http://localhost:3000/api/docs`.
 - Background re-indexing is serialized per course inside one API process; with several instances use a job queue.
 - No refunds, coupons or invoices yet; one payment gateway (VNPay).
 - Uploaded videos are stored on local disk; links are signed and expire after 4 hours, but a link can be shared during that time. YouTube lessons are public to anyone with the link.
-- No per-user limit on AI messages yet, so LLM cost is unbounded.
+- Each account may spend `AI_DAILY_TOKENS` LLM tokens per day (default 200000, reset at midnight GMT+7, stored in `ai_usage`), and AI messages and searches are limited to 30 per user per 15 minutes, counted in one API process. Embedding tokens are not counted. Total cost still grows with the number of accounts, so set a spending limit at the provider.
 - Mails are sent once with no retry, and a password reset does not sign out sessions that are already open (they expire after `JWT_EXPIRES_IN`).
 
 ## License

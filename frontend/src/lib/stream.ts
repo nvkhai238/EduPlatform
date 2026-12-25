@@ -39,7 +39,7 @@ export async function streamChat(body: ChatRequest, handlers: StreamHandlers, si
   if (!res.ok || !res.body) {
     if (res.status === 401) clearAuth();
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.message || `Request failed (${res.status})`);
+    throw Object.assign(new Error(data.message || `Request failed (${res.status})`), { status: res.status, code: data.code });
   }
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

@@ -4,6 +4,7 @@ const { lessonAccess } = require('../lib/access');
 const { gradeQuiz, clozeToMultipleChoice } = require('../lib/quiz');
 const { clozeQuestions } = require('../lib/text');
 const { chatCompletion, isLlmEnabled } = require('../lib/llm');
+const { recordAiTokens } = require('../middlewares/ai-quota.middleware');
 const { httpError } = require('../middlewares/error.middleware');
 const { knowledgeService } = require('./knowledge.service');
 const { progressService } = require('./progress.service');
@@ -31,11 +32,12 @@ async function requireAccess(user, lessonId, { manage = false } = {}) {
 }
 
 /** LLM draft as strict JSON; null when the model is unavailable or returns something unusable. */
-async function llmDraft(title, passages, count) {
+async function llmDraft(userId, title, passages, count) {
   if (!isLlmEnabled()) return null;
   try {
     const reply = await chatCompletion({
       temperature: 0.2,
+      onUsage: (tokens) => recordAiTokens(userId, tokens),
       messages: [
         {
           role: 'system',
@@ -122,7 +124,7 @@ const quizService = {
     const passages = hits.map((hit, i) => ({ ref: i + 1, content: hit.content }));
     if (!passages.length) throw httpError(422, 'Not enough course content to draft a quiz yet');
 
-    const questions = (await llmDraft(lesson.title, passages, count)) ||
+    const questions = (await llmDraft(user.userId, lesson.title, passages, count)) ||
       clozeToMultipleChoice(clozeQuestions(passages, count + 1)).slice(0, count);
     if (!questions.length) throw httpError(422, 'Not enough course content to draft a quiz yet');
     return { questions };

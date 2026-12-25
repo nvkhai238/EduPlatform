@@ -6,7 +6,7 @@ import { Bot, Loader2, Search, Send, Square, User as UserIcon, Wrench } from "lu
 import api from "@/lib/api";
 import { streamChat } from "@/lib/stream";
 import type { ChatMessage, ChatSource, LearningPath } from "@/lib/types";
-import { LevelBadge, Loading, inputClass } from "@/components/common";
+import { CodeBlock, LevelBadge, Loading, inputClass } from "@/components/common";
 import { useLanguage } from "@/lib/i18n";
 
 const TOOL_LABELS: Record<string, string> = {
@@ -47,11 +47,14 @@ function sourceLink(s: ChatSource) {
   return `/courses/${s.sourceId}`;
 }
 
-/** Plain-text reply with [n] citations turned into links to the cited source. */
+/** Reply text: [n] citations become links to the source; code and **bold** are the only Markdown rendered. */
 function ReplyText({ text, sources }: { text: string; sources: ChatSource[] }) {
   return (
-    <p className="whitespace-pre-wrap break-words">
-      {text.split(/(\[\d+\])/g).map((part, i) => {
+    <div className="whitespace-pre-wrap break-words">
+      {text.split(/(```[\s\S]*?```|`[^`\n]+`|\*\*[^*\n]+\*\*|\[\d+\])/g).map((part, i) => {
+        if (part.startsWith("```") && part.length > 6) return <CodeBlock key={i} code={part.slice(3, -3).replace(/^\w*\n/, "").trimEnd()} />;
+        if (/^`[^`]+`$/.test(part)) return <code key={i} className="rounded bg-paper-100 px-1 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
+        if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
         const ref = part.match(/^\[(\d+)\]$/);
         const source = ref && sources.find((s) => s.ref === Number(ref[1]));
         return source ? (
@@ -62,7 +65,7 @@ function ReplyText({ text, sources }: { text: string; sources: ChatSource[] }) {
           <span key={i}>{part}</span>
         );
       })}
-    </p>
+    </div>
   );
 }
 
@@ -234,7 +237,8 @@ export default function TutorChat({ conversationId, onConversationChange, course
         await new Promise((r) => setTimeout(r, 400));
         await refresh(id);
       } else {
-        toast.error(err instanceof Error ? err.message : t("Gia sư AI chưa thể trả lời. Vui lòng thử lại.", "The AI Tutor could not respond. Please try again."));
+        const { status, code } = err as { status?: number; code?: string };
+        toast.error(code === "AI_DAILY_QUOTA" ? t("Bạn đã dùng hết hạn mức Gia sư AI hôm nay. Hạn mức được làm mới lúc 0 giờ.", "You have used today's AI Tutor quota. It resets at midnight (GMT+7).") : status === 429 ? t("Bạn đã hỏi khá nhiều. Vui lòng thử lại sau ít phút.", "You have asked a lot of questions. Please try again in a few minutes.") : err instanceof Error ? err.message : t("Gia sư AI chưa thể trả lời. Vui lòng thử lại.", "The AI Tutor could not respond. Please try again."));
         setMessage(question);
       }
     } finally {

@@ -3,6 +3,7 @@
 const { EnrollmentStatus, UserRole } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
 const { chatCompletion, chatCompletionStream, isLlmEnabled } = require('../lib/llm');
+const { recordAiTokens } = require('../middlewares/ai-quota.middleware');
 const { lessonAccess } = require('../lib/access');
 const { httpError } = require('../middlewares/error.middleware');
 const { fold, tokenize, clozeQuestions } = require('../lib/text');
@@ -313,6 +314,7 @@ function systemPrompt(user, profileName, ctx, isStaff) {
     'Rules:',
     '- Reply in the same language as the user (Vietnamese or English).',
     '- For academic or course-content questions, call search_knowledge first and ground the answer in the passages. Cite passages inline as [n]. If nothing relevant is found, say so, then answer from general knowledge and mark it as general knowledge.',
+    '- For anything that is not about learning or this platform (prices, news, travel, medical or legal advice), say in one or two sentences that you cannot help with it and offer study help instead. Never give figures, links or phone numbers from memory for these.',
     '- For "what should I learn", plans or roadmaps, call build_learning_path (ask nothing, assume 5 hours/week if unknown) and explain the order and weekly schedule.',
     '- Use get_learning_status for questions about progress, next lessons or motivation.',
     '- Explain step by step with short examples; encourage the learner to try before giving full solutions to exercises.',
@@ -326,9 +328,10 @@ function systemPrompt(user, profileName, ctx, isStaff) {
 }
 
 async function llmAgent(user, message, history, ctx, tools, profileName, { onDelta, signal } = {}) {
+  const onUsage = (tokens) => recordAiTokens(user.userId, tokens);
   // Streaming mode forwards answer tokens as they arrive; tool rounds look the same either way.
   const complete = (args) =>
-    onDelta ? chatCompletionStream({ ...args, onDelta, signal }) : chatCompletion({ ...args, signal });
+    onDelta ? chatCompletionStream({ ...args, onDelta, onUsage, signal }) : chatCompletion({ ...args, onUsage, signal });
   const isStaff = Boolean(tools.get_class_insights);
   const toolSpecs = Object.entries(tools).map(([name, tool]) => ({
     type: 'function',

@@ -11,14 +11,18 @@ logger = logging.getLogger(__name__)
 def embed_batch(texts: list[str], config: Config, client: httpx.Client):
     if config.embedding_model == "none":
         return None
-    if not config.api_key:
+    if not config.embedding_api_key:
         logger.warning("Missing embeddings API key, using lexical retrieval")
         return None
     try:
         response = client.post(
-            f"{config.base_url}/embeddings",
-            headers={"Authorization": f"Bearer {config.api_key}"},
-            json={"model": config.embedding_model, "input": texts},
+            f"{config.embedding_base_url}/embeddings",
+            headers={"Authorization": f"Bearer {config.embedding_api_key}"},
+            json={
+                "model": config.embedding_model,
+                "input": texts,
+                "dimensions": 1536,
+            },
         )
         response.raise_for_status()
         items = response.json()["data"]

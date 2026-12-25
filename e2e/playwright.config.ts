@@ -14,6 +14,10 @@ const backendEnv = {
   VNPAY_RETURN_URL: "http://localhost:5174/payment/result",
   RECAPTCHA_SECRET_KEY: "",
   GOOGLE_CLIENT_ID: "",
+  // Blank values win over backend/.env, so tests never reach a real embedding or mail provider.
+  EMBEDDING_API_KEY: "",
+  EMBEDDING_BASE_URL: "",
+  SMTP_HOST: "",
 };
 
 export default defineConfig({

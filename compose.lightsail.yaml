@@ -33,6 +33,14 @@ services:
       SMTP_PORT: 465
       SMTP_USER: support@eduplatform.io.vn
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # The tutor answers offline from the course text until LLM_API_KEY is set in .env.
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: https://api.deepseek.com
+      LLM_MODEL: deepseek-flash
+      AI_DAILY_TOKENS: ${AI_DAILY_TOKENS:-200000}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: https://openrouter.ai/api/v1
+      EMBEDDING_MODEL: qwen/qwen3-embedding-8b
     command: ["sh", "-c", "npm run db:migrate && exec node src/server.js"]
     volumes:
       - uploads:/app/uploads

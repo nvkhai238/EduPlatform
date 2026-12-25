@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createStreamAccumulator, parseSseLines } = require('./llm');
+const { createStreamAccumulator, embed, isEmbeddingEnabled, parseSseLines } = require('./llm');
 
 test('parseSseLines returns complete data lines and keeps the partial tail', () => {
   const { data, rest } = parseSseLines('data: {"a":1}\n\n: ping\ndata: [DONE]\ndata: {"b"');
@@ -24,4 +24,27 @@ test('stream accumulator emits content deltas and joins tool call fragments', ()
   assert.equal(calls[0].id, 'c1');
   assert.equal(calls[0].function.name, 'search_knowledge');
   assert.deepEqual(JSON.parse(calls[0].function.arguments), { query: 'x' });
+});
+
+test('embeddings use their own provider when set, and the chat provider otherwise', async (t) => {
+  const names = ['LLM_API_KEY', 'LLM_BASE_URL', 'EMBEDDING_API_KEY', 'EMBEDDING_BASE_URL', 'EMBEDDING_MODEL'];
+  const saved = names.map((name) => [name, process.env[name]]);
+  t.after(() => saved.forEach(([name, value]) => (value === undefined ? delete process.env[name] : (process.env[name] = value))));
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options.headers.Authorization, JSON.parse(options.body).dimensions]);
+    return Response.json({ data: [{ embedding: [1] }] });
+  });
+  names.forEach((name) => delete process.env[name]);
+  Object.assign(process.env, { LLM_API_KEY: 'chat', LLM_BASE_URL: 'https://chat.test/' });
+
+  await embed(['x']);
+  Object.assign(process.env, { EMBEDDING_API_KEY: 'vec', EMBEDDING_BASE_URL: 'https://vec.test/v1/' });
+  await embed(['x']);
+  assert.deepEqual(calls, [
+    ['https://chat.test/embeddings', 'Bearer chat', 1536],
+    ['https://vec.test/v1/embeddings', 'Bearer vec', 1536],
+  ]);
+  process.env.EMBEDDING_MODEL = 'none';
+  assert.equal(isEmbeddingEnabled(), false);
 });
