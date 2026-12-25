@@ -1,3 +1,4 @@
+const { localDay } = require('../lib/day');
 const { prisma } = require('../lib/prisma');
 
 const publicUserSelect = {
@@ -32,9 +33,24 @@ const usersService = {
       select: {
         ...publicUserSelect,
         _count: { select: { enrollments: true, teachingCourses: true, articles: true } },
+        // At most one row: today's AI tokens.
+        aiUsage: { where: { day: localDay() }, select: { tokens: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
+  },
+
+  updateProfile(id, data) {
+    return prisma.user.update({ where: { id }, data, select: publicUserSelect });
+  },
+
+  updatePassword(id, password) {
+    return prisma.user.update({ where: { id }, data: { password }, select: { id: true } });
+  },
+
+  /** Keeps the first date. */
+  markEmailVerified(id) {
+    return prisma.user.updateMany({ where: { id, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } });
   },
 
   updateRole(id, role) {

@@ -15,6 +15,7 @@
     "lint": "eslint \"src/**/*.js\" \"prisma/**/*.js\"",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 \"src/**/*.test.js\"",
     "seed": "node prisma/seed.js",
+    "content:publish": "node prisma/publish-content.js",
     "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "google-auth-library": "^9.15.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
+    "nodemailer": "^11.1.0",
     "pg": "^8.20.0",
     "swagger-ui-express": "^5.0.1",
     "zod": "^3.23.8"

@@ -122,6 +122,9 @@ export default function LoginPage() {
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
+          <p className="mt-2 text-right text-sm">
+            <Link to="/forgot-password" className="font-semibold text-primary-700 hover:text-primary-900">{t("Quên mật khẩu?", "Forgot password?")}</Link>
+          </p>
         </div>
 
         {RECAPTCHA_SITE_KEY && (

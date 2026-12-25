@@ -13,7 +13,7 @@ uv sync --frozen
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Give Express the same token and set its `RAG_SERVICE_URL` to `http://localhost:8000`. For hybrid search, configure the same `LLM_API_KEY`, `LLM_BASE_URL` and 1536-dimensional `EMBEDDING_MODEL` used to index chunks. The defaults are the OpenAI v1 endpoint and `text-embedding-3-small`. Set the model to `none` for lexical search.
+Give Express the same token and set its `RAG_SERVICE_URL` to `http://localhost:8000`. For hybrid search, configure the same `LLM_API_KEY`, `LLM_BASE_URL` (or `EMBEDDING_API_KEY`, `EMBEDDING_BASE_URL` when embeddings use another provider) and 1536-dimensional `EMBEDDING_MODEL` used to index chunks. The defaults are the OpenAI v1 endpoint and `text-embedding-3-small`. Set the model to `none` for lexical search.
 
 ## API
 

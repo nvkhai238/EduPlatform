@@ -2,24 +2,27 @@
 const API_KEY = () => process.env.LLM_API_KEY || process.env.OPENAI_API_KEY;
 const BASE_URL = () =>
   (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+// Some chat providers (DeepSeek, Groq) have no embeddings API, so embeddings may use another provider.
+const EMBEDDING_KEY = () => process.env.EMBEDDING_API_KEY || API_KEY();
+const EMBEDDING_URL = () => (process.env.EMBEDDING_BASE_URL || BASE_URL()).replace(/\/$/, '');
 
 function isLlmEnabled() {
   return Boolean(API_KEY());
 }
 
 function isEmbeddingEnabled() {
-  return isLlmEnabled() && process.env.EMBEDDING_MODEL !== 'none';
+  return Boolean(EMBEDDING_KEY()) && process.env.EMBEDDING_MODEL !== 'none';
 }
 
 const MODEL = () => process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
-async function request(path, body, signal) {
-  const timeout = AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS || 60000));
-  const response = await fetch(`${BASE_URL()}${path}`, {
+async function request(path, body, signal, { url = BASE_URL(), key = API_KEY(), timeoutMs = Number(process.env.LLM_TIMEOUT_MS || 60000) } = {}) {
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const response = await fetch(`${url}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${API_KEY()}`,
+      Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -32,7 +35,7 @@ async function request(path, body, signal) {
   return response;
 }
 
-const post = async (path, body, signal) => (await request(path, body, signal)).json();
+const post = async (path, body, signal, target) => (await request(path, body, signal, target)).json();
 
 const chatBody = ({ messages, tools, temperature }) => ({
   model: MODEL(),
@@ -41,10 +44,15 @@ const chatBody = ({ messages, tools, temperature }) => ({
   ...(tools?.length ? { tools, tool_choice: 'auto' } : {}),
 });
 
-/** Returns the assistant message ({ content, tool_calls }). */
-async function chatCompletion({ messages, tools, temperature = 0.3, signal }) {
-  const data = await post('/chat/completions', chatBody({ messages, tools, temperature }), signal);
-  return data.choices?.[0]?.message || { content: '' };
+/** Rough count (3 characters per token) for calls whose usage the provider did not report. */
+const estimateTokens = (...parts) => Math.ceil(JSON.stringify(parts).length / 3);
+
+/** Returns the assistant message ({ content, tool_calls }); onUsage gets the tokens spent. */
+async function chatCompletion({ messages, tools, temperature = 0.3, signal, timeoutMs, onUsage = () => {} }) {
+  const data = await post('/chat/completions', chatBody({ messages, tools, temperature }), signal, { timeoutMs });
+  const message = data.choices?.[0]?.message || { content: '' };
+  onUsage(data.usage?.total_tokens || estimateTokens(messages, tools, message));
+  return message;
 }
 
 /**
@@ -94,8 +102,10 @@ function parseSseLines(buffer) {
  * Streaming chat completion with the same return shape as chatCompletion. If the provider cannot
  * stream and nothing was emitted yet, falls back to one non-streamed call emitted as a single delta.
  */
-async function chatCompletionStream({ messages, tools, temperature = 0.3, signal, onDelta }) {
+async function chatCompletionStream({ messages, tools, temperature = 0.3, signal, onDelta, onUsage = () => {} }) {
   let emitted = false;
+  let accepted = false;
+  let tokens = 0;
   const acc = createStreamAccumulator((text) => {
     emitted = true;
     onDelta(text);
@@ -103,9 +113,10 @@ async function chatCompletionStream({ messages, tools, temperature = 0.3, signal
   try {
     const response = await request(
       '/chat/completions',
-      { ...chatBody({ messages, tools, temperature }), stream: true },
+      { ...chatBody({ messages, tools, temperature }), stream: true, stream_options: { include_usage: true } },
       signal,
     );
+    accepted = true;
     const decoder = new TextDecoder();
     let buffer = '';
     for await (const bytes of response.body) {
@@ -113,16 +124,21 @@ async function chatCompletionStream({ messages, tools, temperature = 0.3, signal
       buffer = rest;
       for (const payload of data) {
         if (payload === '[DONE]') return acc.result();
-        acc.push(JSON.parse(payload));
+        const chunk = JSON.parse(payload);
+        tokens = chunk.usage?.total_tokens || tokens;
+        acc.push(chunk);
       }
     }
     return acc.result();
   } catch (error) {
     if (emitted || signal?.aborted) throw error;
     console.warn('LLM streaming failed, retrying without stream:', error.message);
-    const reply = await chatCompletion({ messages, tools, temperature, signal });
+    const reply = await chatCompletion({ messages, tools, temperature, signal, onUsage });
     if (reply.content) onDelta(reply.content);
     return reply;
+  } finally {
+    // A stopped answer never reports usage but is still billed, so estimate it.
+    if (accepted) onUsage(tokens || estimateTokens(messages, tools, acc.message));
   }
 }
 
@@ -133,10 +149,17 @@ async function embed(texts) {
   }
 
   try {
-    const data = await post('/embeddings', {
-      model: process.env.EMBEDDING_MODEL || 'text-embedding-3-small',
-      input: texts,
-    });
+    const data = await post(
+      '/embeddings',
+      {
+        model: process.env.EMBEDDING_MODEL || 'text-embedding-3-small',
+        input: texts,
+        // The knowledge_chunks vector column is vector(1536).
+        dimensions: 1536,
+      },
+      undefined,
+      { url: EMBEDDING_URL(), key: EMBEDDING_KEY() },
+    );
     return data.data.map((item) => item.embedding);
   } catch (error) {
     console.warn('Embedding request failed, using lexical retrieval:', error.message);

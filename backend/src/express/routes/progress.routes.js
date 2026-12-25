@@ -3,6 +3,7 @@ const { UserRole } = require('@prisma/client');
 const { requireAuth } = require('../middlewares/auth.middleware');
 const { validateBody } = require('../middlewares/validation.middleware');
 const { progressService } = require('../services/progress.service');
+const { achievementsService } = require('../services/achievements.service');
 const { aiService } = require('../services/ai.service');
 const { prisma } = require('../lib/prisma');
 const { progressSchema } = require('../validation/schemas');
@@ -34,11 +35,15 @@ dashboardRouter.use(requireAuth);
 
 dashboardRouter.get('/', async (req, res, next) => {
   try {
-    const learning = await progressService.learningStatus(req.user.userId);
+    const [learning, achievements] = await Promise.all([
+      progressService.learningStatus(req.user.userId),
+      achievementsService.summary(req.user.userId),
+    ]);
     const response = {
       role: req.user.role,
       learning: {
         ...learning,
+        ...achievements,
         enrolled: learning.courses.length,
         completedCourses: learning.courses.filter((c) => c.status === 'COMPLETED').length,
       },

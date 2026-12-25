@@ -1,6 +1,8 @@
 const { Router } = require('express');
 const { UserRole } = require('@prisma/client');
 const { requireAuth, requireRoles } = require('../middlewares/auth.middleware');
+const { aiLimit, aiUsage, requireAiQuota } = require('../middlewares/ai-quota.middleware');
+const { asyncHandler } = require('../middlewares/error.middleware');
 const { validateBody } = require('../middlewares/validation.middleware');
 const { aiService } = require('../services/ai.service');
 const { knowledgeService } = require('../services/knowledge.service');
@@ -17,6 +19,10 @@ const aiRouter = Router();
 aiRouter.use(requireAuth);
 
 aiRouter.get('/status', (_req, res) => res.json(aiService.status()));
+
+aiRouter.get('/usage', asyncHandler(async (req, res) => {
+  res.json(await aiUsage(req.user.userId));
+}));
 
 aiRouter.get('/conversations', async (req, res, next) => {
   try {
@@ -61,7 +67,7 @@ aiRouter.get('/conversations/:id/messages', async (req, res, next) => {
   }
 });
 
-aiRouter.post('/chat', validateBody(aiChatSchema), async (req, res, next) => {
+aiRouter.post('/chat', aiLimit, requireAiQuota, validateBody(aiChatSchema), async (req, res, next) => {
   try {
     return res.json(await aiService.chat(req.user, req.body));
   } catch (error) {
@@ -70,7 +76,7 @@ aiRouter.post('/chat', validateBody(aiChatSchema), async (req, res, next) => {
 });
 
 // Server-sent events: conversation, tool, delta (many), done, or error. See SPEC.md 7.9.
-aiRouter.post('/chat/stream', validateBody(aiChatSchema), async (req, res) => {
+aiRouter.post('/chat/stream', aiLimit, requireAiQuota, validateBody(aiChatSchema), async (req, res) => {
   const controller = new AbortController();
   // res "close" before the response finished means the client went away (Stop button, closed tab).
   res.on('close', () => {
@@ -117,7 +123,7 @@ aiRouter.post('/learning-path', validateBody(aiLearningPathSchema), async (req, 
   }
 });
 
-aiRouter.post('/search', validateBody(aiSearchSchema), async (req, res, next) => {
+aiRouter.post('/search', aiLimit, validateBody(aiSearchSchema), async (req, res, next) => {
   try {
     const { query, courseId } = req.body;
     return res.json({ query, results: await aiService.search(req.user, query, courseId) });

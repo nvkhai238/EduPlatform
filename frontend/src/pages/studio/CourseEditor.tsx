@@ -2,8 +2,10 @@ import { FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, ChevronUp, Eye, FileText, ListChecks, Pencil, PlayCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Eye, FileText, ListChecks, Pencil, PencilLine, PlayCircle, Plus, Trash2 } from "lucide-react";
+import AssignmentEditor from "./AssignmentEditor";
 import QuizEditor from "./QuizEditor";
+import Announcements from "@/components/course/Announcements";
 import api, { apiError } from "@/lib/api";
 import type { Category, CourseDetail, Lesson, LessonType, Level, Section } from "@/lib/types";
 import { ErrorBox, Loading, PageHeader, inputClass, labelClass } from "@/components/common";
@@ -179,6 +181,8 @@ function LessonForm({ lesson, sectionId, nextPosition, onDone }: { lesson?: Less
           <select id={`${prefix}-type`} value={form.type} onChange={(e) => set("type", e.target.value as LessonType)} className={inputClass}>
             <option value="TEXT">{t("Văn bản", "Text")}</option>
             <option value="VIDEO">Video</option>
+            <option value="QUIZ">{t("Trắc nghiệm", "Quiz")}</option>
+            <option value="ASSIGNMENT">{t("Bài tập", "Assignment")}</option>
           </select>
         </div>
         <div>
@@ -298,9 +302,11 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
               <LessonForm lesson={lesson} sectionId={section.id} nextPosition={lesson.position} onDone={done} />
             ) : editing === `quiz:${lesson.id}` ? (
               <QuizEditor lessonId={lesson.id} lessonTitle={lesson.title} onDone={done} />
+            ) : editing === `assignment:${lesson.id}` ? (
+              <AssignmentEditor lessonId={lesson.id} lessonTitle={lesson.title} onDone={done} />
             ) : (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-primary-700" /> : lesson.type === "QUIZ" ? <ListChecks className="h-4 w-4 shrink-0 text-primary-700" /> : <FileText className="h-4 w-4 shrink-0 text-primary-700" />}
+                {lesson.type === "VIDEO" ? <PlayCircle className="h-4 w-4 shrink-0 text-primary-700" /> : lesson.type === "QUIZ" ? <ListChecks className="h-4 w-4 shrink-0 text-primary-700" /> : lesson.type === "ASSIGNMENT" ? <PencilLine className="h-4 w-4 shrink-0 text-primary-700" /> : <FileText className="h-4 w-4 shrink-0 text-primary-700" />}
                 <span className="min-w-24 flex-1 break-words text-ink-700">{lesson.title}</span>
                 {lesson.isFree && <span className="rounded-full tracking-wide [font-variant-caps:all-small-caps] bg-accent-100 px-2 py-0.5 text-xs font-semibold text-accent-700">{t("Học thử", "Preview")}</span>}
                 {!lesson.content && lesson.type !== "QUIZ" && <span className="rounded-full tracking-wide [font-variant-caps:all-small-caps] bg-paper-200 px-2 py-0.5 text-xs font-semibold text-ink-700">{t("Chưa có nội dung cho AI", "No content for AI Tutor")}</span>}
@@ -308,6 +314,11 @@ function SectionBlock({ section, index, total, onMove, onChanged }: { section: S
                 {lesson.type === "QUIZ" && (
                   <button type="button" className="rounded px-2 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-50" onClick={() => setEditing(`quiz:${lesson.id}`)}>
                     {t("Sửa câu hỏi", "Edit questions")}
+                  </button>
+                )}
+                {lesson.type === "ASSIGNMENT" && (
+                  <button type="button" className="rounded px-2 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-50" onClick={() => setEditing(`assignment:${lesson.id}`)}>
+                    {t("Sửa cách chấm", "Edit grading")}
                   </button>
                 )}
                 <button type="button" className="rounded p-1.5 text-ink-500 hover:bg-paper-100" aria-label={`${t("Chỉnh sửa", "Edit")} ${lesson.title}`} onClick={() => setEditing(lesson.id)}>
@@ -428,6 +439,7 @@ export default function CourseEditor() {
           </form>
         </section>
       )}
+      {!isNew && <Announcements courseId={id!} canManage />}
     </div>
   );
 }

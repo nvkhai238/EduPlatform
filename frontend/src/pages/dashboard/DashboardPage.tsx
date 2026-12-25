@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Bot } from "lucide-react";
+import { ArrowRight, Bot, Layers, MessagesSquare, Target } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { Dashboard } from "@/lib/types";
+import type { CourseCard, Dashboard } from "@/lib/types";
+import Achievements from "./Achievements";
 import { EmptyState, ErrorBox, Loading, PageHeader, ProgressBar } from "@/components/common";
+import SaveButton from "@/components/course/SaveButton";
 import { useLanguage } from "@/lib/i18n";
 
 function Stat({ label, value, tone = "text-ink-900" }: { label: string; value: string | number; tone?: string }) {
@@ -23,6 +25,8 @@ export default function DashboardPage() {
     queryKey: ["dashboard"],
     queryFn: async () => (await api.get<Dashboard>("/dashboard")).data,
   });
+
+  const saved = useQuery({ queryKey: ["saved-courses"], queryFn: async () => (await api.get<CourseCard[]>("/saved-courses")).data });
 
   if (isLoading) return <Loading label={t("Đang tải bảng điều khiển...", "Loading dashboard...")} />;
   if (error || !data) return <ErrorBox message={apiError(error, t("Không thể tải bảng điều khiển.", "Could not load dashboard."))} />;
@@ -59,6 +63,26 @@ export default function DashboardPage() {
         <Stat label={t("Bài học đã hoàn thành", "Lessons completed")} value={learning.completedLessons} tone="text-olive-700" />
         <Stat label={t("Chuỗi học tập", "Learning streak")} value={`${learning.streakDays} ${t("ngày", "days")}`} />
         <Stat label={t("Thời gian còn lại", "Time remaining")} value={`${remainingMinutes} ${t("phút", "min")}`} />
+      </section>
+
+      {learning.dueCards > 0 && (
+        <Link to="/flashcards" className="card flex flex-wrap items-center gap-3 text-ink-900">
+          <Layers className="text-accent-700" />
+          <span className="min-w-0 flex-1">{t(`Bạn có ${learning.dueCards} thẻ ghi nhớ cần ôn hôm nay.`, `You have ${learning.dueCards} flashcards to review today.`)}</span>
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700">{t("Ôn tập ngay", "Review now")} <ArrowRight className="h-4 w-4" /></span>
+        </Link>
+      )}
+
+      <section aria-label={t("Luyện tập cùng AI", "Practice with AI")} className="grid gap-3 sm:grid-cols-2">
+        {([
+          ["/practice", Target, t("Luyện chỗ hay sai", "Practice your weak spots"), t("Câu hỏi mới soạn từ chính những câu bạn trả lời sai.", "New questions written from the ones you got wrong.")],
+          ["/interview", MessagesSquare, t("Phỏng vấn thử", "Mock interview"), t("Năm câu hỏi, chấm từng câu và nhận xét cuối buổi.", "Five questions, each one scored, and a report at the end.")],
+        ] as const).map(([to, Icon, title, text]) => (
+          <Link key={to} to={to} className="card flex items-start gap-3">
+            <Icon aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent-700" />
+            <span className="min-w-0"><span className="block font-display text-xl font-semibold text-ink-900">{title}</span><span className="block text-sm text-ink-600">{text}</span></span>
+          </Link>
+        ))}
       </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
@@ -121,6 +145,22 @@ export default function DashboardPage() {
           )}
         </section>
       </div>
+
+      <Achievements activity={learning.activity} badges={learning.badges} />
+
+      {Boolean(saved.data?.length) && (
+        <section className="card">
+          <h2 className="font-display text-2xl font-semibold text-ink-900">{t("Khóa học đã lưu", "Saved courses")}</h2>
+          <ul className="mt-3 divide-y divide-paper-300 border-t border-paper-300">
+            {saved.data!.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+                <Link to={`/courses/${c.id}`} className="min-w-0 flex-1 font-display text-lg text-primary-700 hover:underline">{c.title}</Link>
+                <SaveButton courseId={c.id} title={c.title} className="btn-ghost !p-1" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {learning.courses.some((c) => c.progress >= 100) && (
         <section className="card">

@@ -3,6 +3,7 @@
 const jwt = require('jsonwebtoken');
 const { Router } = require('express');
 const { optionalAuth, requireAuth } = require('../middlewares/auth.middleware');
+const { aiLimit, requireAiQuota } = require('../middlewares/ai-quota.middleware');
 const { validateBody } = require('../middlewares/validation.middleware');
 const { lessonAccess } = require('../lib/access');
 const { quizService } = require('../services/quiz.service');
@@ -50,7 +51,7 @@ lessonsRouter.put('/lessons/:id/quiz', requireAuth, validateBody(quizSchema), as
   }
 });
 
-lessonsRouter.post('/lessons/:id/quiz/draft', requireAuth, async (req, res, next) => {
+lessonsRouter.post('/lessons/:id/quiz/draft', requireAuth, aiLimit, requireAiQuota, async (req, res, next) => {
   try {
     return res.json(await quizService.draft(req.user, req.params.id));
   } catch (error) {

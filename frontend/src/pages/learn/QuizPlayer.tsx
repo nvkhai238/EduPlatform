@@ -1,11 +1,12 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import type { Quiz, QuizResult } from "@/lib/types";
 import { Link } from "react-router-dom";
 import { EmptyState, ErrorBox, Loading } from "@/components/common";
+import QuizQuestions from "@/components/QuizQuestions";
 import { useLanguage } from "@/lib/i18n";
 
 /** Multiple-choice quiz graded on the server; passing (70%) completes the lesson. */
@@ -55,32 +56,7 @@ export default function QuizPlayer({ lessonId, courseId, onPassed }: { lessonId:
           {t("Lần làm gần nhất:", "Last attempt:")} {lastAttempt.score}% {lastAttempt.passed ? `(${t("đạt", "passed")})` : `(${t("chưa đạt", "not passed")})`}
         </p>
       )}
-      {questions.map((q, qi) => {
-        const r = result?.results[qi];
-        return (
-          <fieldset key={q.id} className="min-w-0 border-t border-paper-300">
-            <legend className="pr-3 font-display text-xl font-semibold text-ink-900">
-              {qi + 1}. {q.prompt}
-            </legend>
-            <div className="mt-2 space-y-2">
-              {q.options.map((option, oi) => (
-                <label key={oi} className={`flex items-center gap-3 rounded border px-4 py-2.5 ${answers[qi] !== oi ? "border-paper-300 bg-card text-ink-700" : !r ? "border-primary-700 bg-primary-100 text-primary-700" : r.correct ? "border-olive-700 bg-olive-100 text-olive-700" : "border-danger-700 bg-danger-100 text-danger-700"} ${result ? "" : "cursor-pointer"}`}>
-                  <input type="radio" name={`q-${qi}`} checked={answers[qi] === oi} disabled={Boolean(result)} onChange={() => setAnswers((a) => ({ ...a, [qi]: oi }))} className="h-4 w-4 accent-primary-700" />
-                  {option}
-                </label>
-              ))}
-            </div>
-            {r && (
-              <p className={`mt-2 flex items-start gap-2 text-sm ${r.correct ? "text-olive-700" : "text-danger-700"}`}>
-                {r.correct ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0" />}
-                <span>
-                  {r.correct ? t("Chính xác.", "Correct.") : t("Chưa chính xác.", "Not quite.")} {r.explanation}
-                </span>
-              </p>
-            )}
-          </fieldset>
-        );
-      })}
+      <QuizQuestions questions={questions} answers={answers} results={result?.results} onAnswer={(question, option) => setAnswers((a) => ({ ...a, [question]: option }))} />
 
       {result ? (
         <div role="status" className="border-4 border-double border-accent-600 bg-card px-4 py-7 text-center">

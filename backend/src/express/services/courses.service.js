@@ -1,5 +1,6 @@
 const { EnrollmentStatus, UserRole } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
+const { withRatings } = require('./community.service');
 const { knowledgeService } = require('./knowledge.service');
 const { progressService } = require('./progress.service');
 const { canViewContent } = require('../lib/access');
@@ -43,8 +44,8 @@ const coursesService = {
     return course;
   },
 
-  listCourses({ q, level, category } = {}) {
-    return prisma.course.findMany({
+  async listCourses({ q, level, category } = {}) {
+    const courses = await prisma.course.findMany({
       where: {
         isPublished: true,
         ...(level ? { level } : {}),
@@ -62,14 +63,34 @@ const coursesService = {
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
+    return withRatings(courses);
   },
 
-  listCoursesForTeacher(user) {
-    return prisma.course.findMany({
+  async listSaved(userId) {
+    const saved = await prisma.savedCourse.findMany({
+      where: { userId, course: { isPublished: true } },
+      orderBy: { createdAt: 'desc' },
+      select: { course: { select: courseCardSelect } },
+    });
+    return withRatings(saved.map((s) => s.course));
+  },
+
+  saveCourse(userId, courseId) {
+    const key = { userId, courseId };
+    return prisma.savedCourse.upsert({ where: { userId_courseId: key }, create: key, update: {} });
+  },
+
+  unsaveCourse(userId, courseId) {
+    return prisma.savedCourse.deleteMany({ where: { userId, courseId } });
+  },
+
+  async listCoursesForTeacher(user) {
+    const courses = await prisma.course.findMany({
       where: user.role === UserRole.ADMIN ? {} : { teacherId: user.userId },
       select: courseCardSelect,
       orderBy: { updatedAt: 'desc' },
     });
+    return withRatings(courses);
   },
 
   findCourseById(courseId) {

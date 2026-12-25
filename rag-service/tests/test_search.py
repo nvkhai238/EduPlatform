@@ -10,7 +10,9 @@ from app.main import app
 def client(monkeypatch):
     monkeypatch.setenv("RAG_SERVICE_TOKEN", "test-token")
     monkeypatch.setenv("DATABASE_URL", "postgresql://localhost/unused")
-    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_API_KEY", "chat-key")
+    monkeypatch.setenv("EMBEDDING_API_KEY", "test-key")
+    monkeypatch.setenv("EMBEDDING_BASE_URL", "https://vectors.test/v1/")
     monkeypatch.setenv("EMBEDDING_MODEL", "test-model")
     with TestClient(app) as client:
         yield client
@@ -51,9 +53,13 @@ def test_validation(client, body):
 )
 def test_ranking(client, monkeypatch, embedding, mode, expected):
     def post(url, *, headers, json):
-        assert url.endswith("/embeddings")
+        assert url == "https://vectors.test/v1/embeddings"
         assert headers["Authorization"] == "Bearer test-key"
-        assert json == {"input": ["sql c++ sql"], "model": "test-model"}
+        assert json == {
+            "input": ["sql c++ sql"],
+            "model": "test-model",
+            "dimensions": 1536,
+        }
         if embedding is None:
             raise httpx.ConnectError("offline")
         return httpx.Response(

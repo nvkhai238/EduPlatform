@@ -66,17 +66,39 @@ export function ErrorBox({ message }: { message: string }) {
 }
 
 /** Renders plain text with blank-line separated paragraphs (lesson and article bodies). */
+export function CodeBlock({ code }: { code: string }) {
+  return (
+    <pre tabIndex={0} className="overflow-x-auto rounded border border-paper-300 bg-paper-100 p-4 font-mono text-sm leading-relaxed text-ink-900">
+      <code>{code}</code>
+    </pre>
+  );
+}
+
+/** Plain text with `code` in backticks, which AI comments and lessons often use. */
+export function InlineCode({ text }: { text: string }) {
+  return <>{text.split(/`([^`\n]+)`/).map((part, i) => (i % 2 ? <code key={i} className="rounded bg-paper-200 px-1 text-[0.9em]">{part}</code> : part))}</>;
+}
+
+/** Plain paragraphs plus ``` fenced code blocks. */
 export function Prose({ text }: { text: string }) {
+  // With one capture group, split() puts code at the odd indexes.
+  const parts = text.split(/^```\w*\n([\s\S]*?)\n```$/m);
   return (
     <div className="prose-vintage">
-      {text
-        .split(/\n{2,}/)
-        .filter((p) => p.trim())
-        .map((paragraph, i) => (
-          <p key={i} className="whitespace-pre-line">
-            {paragraph}
-          </p>
-        ))}
+      {parts.map((part, i) =>
+        i % 2 ? (
+          <CodeBlock key={i} code={part} />
+        ) : (
+          part
+            .split(/\n{2,}/)
+            .filter((p) => p.trim())
+            .map((paragraph, j) => (
+              <p key={`${i}-${j}`} className="whitespace-pre-line">
+                <InlineCode text={paragraph.trim()} />
+              </p>
+            ))
+        ),
+      )}
     </div>
   );
 }

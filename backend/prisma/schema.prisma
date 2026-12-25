@@ -16,6 +16,8 @@ model User {
   role            UserRole       @default(STUDENT)
   avatar          String?
   bio             String?
+  // Null until the mailbox is confirmed; the AI quota is smaller until then.
+  emailVerifiedAt DateTime?
   updatedAt       DateTime       @updatedAt
   createdAt       DateTime       @default(now())
   teachingCourses Course[]       @relation("TeacherCourses")
@@ -26,8 +28,237 @@ model User {
   conversations   Conversation[]
   quizAttempts    QuizAttempt[]
   orders          Order[]
+  aiUsage         AiUsage[]
+  activityDays    ActivityDay[]
+  certificates    Certificate[]
+  reviews         Review[]
+  comments        Comment[]
+  notes           Note[]
+  flashcards      Flashcard[]
+  savedCourses    SavedCourse[]
+  notifications   Notification[]
+  submissions     Submission[]
+  practiceSets    PracticeSet[]
+  interviews      Interview[]
 
   @@map("users")
+}
+
+/// LLM tokens spent per user per day (YYYY-MM-DD, GMT+7).
+model AiUsage {
+  userId String
+  day    String
+  tokens Int    @default(0)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  // The site-wide daily total is summed by day.
+  @@index([day])
+  @@map("ai_usage")
+}
+
+/// Study actions per user per day (YYYY-MM-DD, GMT+7): finished lessons, quiz attempts, card reviews.
+model ActivityDay {
+  userId String
+  day    String
+  count  Int    @default(0)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("activity_days")
+}
+
+/// Issued once, when a course first reaches 100%. Outlives the course, so the title is copied.
+model Certificate {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  studentId   String
+  courseId    String?
+  courseTitle String
+  issuedAt    DateTime @default(now())
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, courseId])
+  @@map("certificates")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  courseId  String
+  studentId String
+  // 1 to 5, checked by the API.
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([courseId, updatedAt])
+  @@map("reviews")
+}
+
+/// Lesson discussion: questions (parentId null) and one level of replies.
+model Comment {
+  id        String    @id @default(uuid())
+  lessonId  String
+  userId    String
+  parentId  String?
+  content   String
+  createdAt DateTime  @default(now())
+  lesson    Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("Replies")
+
+  @@index([lessonId, createdAt])
+  @@index([parentId])
+  @@index([userId])
+  @@map("comments")
+}
+
+/// One private note per user and lesson.
+model Note {
+  userId    String
+  lessonId  String
+  content   String
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@index([lessonId])
+  @@map("notes")
+}
+
+/// Private spaced-repetition card. box is the Leitner box, see lib/srs.js.
+model Flashcard {
+  id        String   @id @default(uuid())
+  userId    String
+  lessonId  String?
+  front     String
+  back      String
+  box       Int      @default(0)
+  dueAt     DateTime @default(now())
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson    Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  @@index([userId, dueAt])
+  @@index([lessonId])
+  @@map("flashcards")
+}
+
+/// Settings of an ASSIGNMENT lesson; the instructions are the lesson content.
+model Assignment {
+  lessonId    String  @id
+  // ESSAY or CODE (JavaScript).
+  kind        String
+  starterCode String?
+  // CODE only: [{ call, expected }], run in the learner's browser.
+  tests       Json    @default("[]")
+  // [{ name, points }]
+  rubric      Json
+  lesson      Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@map("assignments")
+}
+
+model Submission {
+  id          String   @id @default(uuid())
+  lessonId    String
+  studentId   String
+  content     String
+  // 0 to 100; null while nobody has graded it.
+  score       Int?
+  // { summary, criteria: [{ name, points, max, comment }], suggestions }
+  feedback    Json?
+  // AI or TEACHER, whoever set the current score.
+  gradedBy    String?
+  teacherNote String?
+  createdAt   DateTime @default(now())
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, studentId, createdAt])
+  @@index([studentId])
+  @@map("submissions")
+}
+
+/// Private quiz written from the learner's own mistakes.
+model PracticeSet {
+  id        String   @id @default(uuid())
+  userId    String
+  // [{ prompt, options, correctIndex, explanation, lessonId }]
+  questions Json
+  answers   Int[]
+  // Null until submitted.
+  score     Int?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("practice_sets")
+}
+
+/// Mock interview. turns: [{ question, answer, score, feedback, better }], the last one is open until answered.
+model Interview {
+  id             String   @id @default(uuid())
+  userId         String
+  topic          String
+  level          String
+  language       String
+  jobDescription String?
+  turns          Json
+  // { summary, strengths, improvements, lessons } once finished.
+  report         Json?
+  score          Int?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("interviews")
+}
+
+model SavedCourse {
+  userId    String
+  courseId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+  @@index([courseId])
+  @@map("saved_courses")
+}
+
+model Announcement {
+  id        String   @id @default(uuid())
+  courseId  String
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, createdAt])
+  @@map("announcements")
+}
+
+/// In-app notification. The UI builds the text from type and data, so it follows the chosen language.
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String
+  data      Json
+  link      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
 }
 
 model Category {
@@ -56,6 +287,11 @@ model Course {
   enrollments Enrollment[]
   sections    Section[]
   orders      Order[]
+
+  certificates  Certificate[]
+  reviews       Review[]
+  announcements Announcement[]
+  savedBy       SavedCourse[]
 
   // Catalog listing filters on isPublished and sorts by createdAt.
   @@index([isPublished, createdAt])
@@ -95,6 +331,11 @@ model Lesson {
   progress      Progress[]
   quizQuestions QuizQuestion[]
   quizAttempts  QuizAttempt[]
+  comments      Comment[]
+  notes         Note[]
+  flashcards    Flashcard[]
+  assignment    Assignment?
+  submissions   Submission[]
 
   @@index([sectionId, position])
   @@map("lessons")
@@ -300,4 +541,5 @@ enum LessonType {
   VIDEO
   TEXT
   QUIZ
+  ASSIGNMENT
 }

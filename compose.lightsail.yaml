@@ -1,0 +1,77 @@
+name: eduplatform-lightsail
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: eduplatform
+      POSTGRES_DB: eduplatform
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "eduplatform", "-d", "eduplatform"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://eduplatform:${POSTGRES_PASSWORD:?}@postgres:5432/eduplatform
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://eduplatform.io.vn}
+      # Caddy sets X-Forwarded-For; rate limits and VNPay need the real client IP.
+      TRUST_PROXY: "true"
+      # Mail stays off until SMTP_PASSWORD (the support@ mailbox password) is set in .env.
+      SMTP_HOST: mail.eduplatform.io.vn
+      SMTP_PORT: 465
+      SMTP_USER: support@eduplatform.io.vn
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # The tutor answers offline from the course text until LLM_API_KEY is set in .env.
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: https://api.deepseek.com
+      LLM_MODEL: deepseek-flash
+      AI_DAILY_TOKENS: ${AI_DAILY_TOKENS:-200000}
+      AI_UNVERIFIED_DAILY_TOKENS: ${AI_UNVERIFIED_DAILY_TOKENS:-20000}
+      AI_SITE_DAILY_TOKENS: ${AI_SITE_DAILY_TOKENS:-2000000}
+      SIGNUP_LIMIT: ${SIGNUP_LIMIT:-10}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: https://openrouter.ai/api/v1
+      EMBEDDING_MODEL: qwen/qwen3-embedding-8b
+    command: ["sh", "-c", "npm run db:migrate && exec node src/server.js"]
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      start_period: 30s
+      timeout: 5s
+      retries: 5
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.lightsail:/etc/caddy/Caddyfile:ro
+      - ./frontend/dist:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
+  database:
+  uploads:

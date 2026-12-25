@@ -1,6 +1,9 @@
 const { EnrollmentStatus } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
+const { localDay } = require('../lib/day');
 const { percent, streakDays } = require('../lib/planner');
+const { achievementsService } = require('./achievements.service');
+const { certificatesService } = require('./certificates.service');
 
 const DEFAULT_LESSON_MINUTES = 15;
 
@@ -14,17 +17,18 @@ const progressService = {
     ]);
     const value = percent(done, total);
 
-    await prisma.enrollment.updateMany({
+    const { count } = await prisma.enrollment.updateMany({
       where: { studentId, courseId, status: { not: EnrollmentStatus.DROPPED } },
       data: {
         progress: value,
         status: value >= 100 ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ACTIVE,
       },
     });
+    if (count && value >= 100) await certificatesService.issue(studentId, courseId);
     return value;
   },
 
-  async setLessonCompletion(studentId, lessonId, completed) {
+  async setLessonCompletion(studentId, lessonId, completed, { countActivity = true } = {}) {
     const lesson = await prisma.lesson.findUnique({
       where: { id: lessonId },
       select: { id: true, section: { select: { courseId: true } } },
@@ -44,6 +48,8 @@ const progressService = {
       create: { studentId, lessonId, isCompleted: completed },
       update: { isCompleted: completed, lastWatchedAt: new Date() },
     });
+
+    if (completed && countActivity) await achievementsService.recordActivity(studentId);
 
     return { courseId, progress: await this.recomputeCourseProgress(studentId, courseId) };
   },
@@ -66,9 +72,9 @@ const progressService = {
     };
   },
 
-  /** Every active course of a student with its next unfinished lesson. Two queries total. */
+  /** Every active course of a student with its next unfinished lesson. */
   async learningStatus(studentId) {
-    const [enrollments, completed] = await Promise.all([
+    const [enrollments, completed, activity] = await Promise.all([
       prisma.enrollment.findMany({
         where: { studentId, status: { not: EnrollmentStatus.DROPPED } },
         orderBy: { updatedAt: 'desc' },
@@ -96,8 +102,9 @@ const progressService = {
       }),
       prisma.progress.findMany({
         where: { studentId, isCompleted: true },
-        select: { lessonId: true, updatedAt: true },
+        select: { lessonId: true },
       }),
+      prisma.activityDay.findMany({ where: { userId: studentId }, orderBy: { day: 'desc' }, take: 1000, select: { day: true } }),
     ]);
 
     const doneIds = new Set(completed.map((row) => row.lessonId));
@@ -125,7 +132,7 @@ const progressService = {
     return {
       courses,
       completedLessons: completed.length,
-      streakDays: streakDays(completed.map((row) => row.updatedAt)),
+      streakDays: streakDays(activity.map((row) => row.day), localDay()),
     };
   },
 };

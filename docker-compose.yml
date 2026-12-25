@@ -34,6 +34,8 @@ services:
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY:-}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL:-}
       - RAG_SERVICE_TOKEN=${RAG_SERVICE_TOKEN:-dev-rag-token-change-me}
     depends_on:
       - postgres
@@ -59,11 +61,18 @@ services:
       - RAG_SERVICE_URL=http://rag-service:8000
       - RAG_SERVICE_TOKEN=${RAG_SERVICE_TOKEN:-dev-rag-token-change-me}
       - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
+      - AI_DAILY_TOKENS=${AI_DAILY_TOKENS:-200000}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY:-}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL:-}
       - VNPAY_TMN_CODE=${VNPAY_TMN_CODE:-}
       - VNPAY_HASH_SECRET=${VNPAY_HASH_SECRET:-}
       - VNPAY_URL=${VNPAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       - VNPAY_RETURN_URL=${VNPAY_RETURN_URL:-http://localhost:5173/payment/result}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-465}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
     # Apply migrations before starting; run "docker compose exec backend npm run seed" once for demo data.
     command: sh -c "npx prisma migrate deploy && npm run start:dev"
     ports:

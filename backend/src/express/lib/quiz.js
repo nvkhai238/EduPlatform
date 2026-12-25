@@ -37,4 +37,14 @@ function clozeToMultipleChoice(cloze) {
     .filter(Boolean);
 }
 
-module.exports = { gradeQuiz, clozeToMultipleChoice, PASS_RATIO };
+/** Models tend to put the right answer first, so its position is randomized here. */
+function shuffleOptions(question, random = Math.random) {
+  const order = question.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { ...question, options: order.map((i) => question.options[i]), correctIndex: order.indexOf(question.correctIndex) };
+}
+
+module.exports = { gradeQuiz, clozeToMultipleChoice, shuffleOptions, PASS_RATIO };

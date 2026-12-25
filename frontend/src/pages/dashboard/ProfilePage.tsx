@@ -3,8 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Award, Mail } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { Dashboard } from "@/lib/types";
+import type { Certificate, Dashboard } from "@/lib/types";
+import AccountForms from "./AccountForms";
 import { EmptyState, ErrorBox, Loading, PageHeader } from "@/components/common";
+import { formatDate } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 
 export default function ProfilePage() {
@@ -12,14 +14,14 @@ export default function ProfilePage() {
   const user = useAuth();
   const { data, isLoading, error } = useQuery({ queryKey: ["dashboard"], queryFn: async () => (await api.get<Dashboard>("/dashboard")).data });
 
-  if (isLoading) return <Loading label={t("Đang tải hồ sơ...", "Loading profile...")} />;
-  if (!data || error) return <ErrorBox message={apiError(error, t("Không thể tải hồ sơ.", "Could not load profile."))} />;
+  const certificates = useQuery({ queryKey: ["certificates"], queryFn: async () => (await api.get<Certificate[]>("/certificates")).data });
 
-  const completed = data.learning.courses.filter((course) => course.progress >= 100);
+  if (isLoading || certificates.isLoading) return <Loading label={t("Đang tải hồ sơ...", "Loading profile...")} />;
+  if (!data || !certificates.data) return <ErrorBox message={apiError(error || certificates.error, t("Không thể tải hồ sơ.", "Could not load profile."))} />;
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={t("Tài khoản", "Account")} title={t("Hồ sơ & chứng nhận", "Profile & certificates")} description={t("Thông tin tài khoản và các khóa học bạn đã hoàn thành.", "Your account details and the courses you have completed.")} />
+      <PageHeader eyebrow={t("Tài khoản", "Account")} title={t("Hồ sơ & chứng chỉ", "Profile & certificates")} description={t("Thông tin tài khoản và các khóa học bạn đã hoàn thành.", "Your account details and the courses you have completed.")} />
       <div className="grid items-start gap-4 lg:grid-cols-12 lg:gap-6">
         <section className="card border-t-2 border-t-accent-500 lg:col-span-4">
           <h2 className="font-display text-2xl">{user?.name || t("Người học", "Learner")}</h2>
@@ -44,26 +46,30 @@ export default function ProfilePage() {
         </section>
         <section className="min-w-0 lg:col-span-8">
           <header className="border-b-4 border-double border-paper-300 pb-4">
-            <h2 className="font-display text-2xl">{t("Khóa học đã hoàn thành", "Completed courses")} <span className="ml-1 text-accent-700 tabular-nums">({completed.length})</span></h2>
-            <p className="mt-1 text-ink-600">{t("Thành tích được tổng hợp từ tiến độ học tập của bạn.", "Achievements are based on your learning progress.")}</p>
+            <h2 className="font-display text-2xl">{t("Chứng chỉ", "Certificates")} <span className="ml-1 text-accent-700 tabular-nums">({certificates.data.length})</span></h2>
+            <p className="mt-1 text-ink-600">{t("Mỗi chứng chỉ có một liên kết công khai để người khác xác minh.", "Each certificate has a public link that others can verify.")}</p>
           </header>
-          {completed.length ? (
+          {certificates.data.length ? (
             <ul className="divide-y divide-paper-300">
-              {completed.map((course) => (
-                <li key={course.courseId} className="flex items-center gap-3 py-4">
+              {certificates.data.map((c) => (
+                <li key={c.code} className="flex flex-wrap items-center gap-3 py-4">
                   <Award className="shrink-0 text-accent-700" />
-                  <p className="font-display text-xl">{course.title}</p>
-                  <span className="small-caps ml-auto rounded-full bg-olive-100 px-2 text-sm text-olive-700">{t("Đã hoàn thành", "Completed")}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-display text-xl">{c.courseTitle}</p>
+                    <p className="text-sm text-ink-500">{formatDate(c.issuedAt)}</p>
+                  </div>
+                  <Link to={`/certificates/${c.code}`} className="btn-secondary">{t("Xem chứng chỉ", "View certificate")}</Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title={t("Hoàn thành một khóa học để xem thành tích của bạn tại đây.", "Complete a course to see your achievements here.")}>
+            <EmptyState title={t("Hoàn thành một khóa học để nhận chứng chỉ đầu tiên.", "Complete a course to earn your first certificate.")}>
               <Link to="/dashboard" className="btn-secondary">{t("Không gian học tập", "Learning space")}</Link>
             </EmptyState>
           )}
         </section>
       </div>
+      <AccountForms />
     </div>
   );
 }

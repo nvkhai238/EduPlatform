@@ -1,6 +1,7 @@
-import { BookOpen, Users } from "lucide-react";
+import { BookOpen, Star, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LevelBadge } from "@/components/common";
+import SaveButton from "@/components/course/SaveButton";
 import { useLanguage } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import type { CourseCard } from "@/lib/types";
@@ -22,6 +23,7 @@ export function CourseEntry({ course, heading: Heading = "h2" }: { course: Cours
           onError={() => setFailedThumbnail(course.thumbnail)}
           className="h-full w-full object-cover"
         />
+        <SaveButton courseId={course.id} title={course.title} className="absolute right-2 top-2 inline-flex items-center gap-1 rounded border border-paper-300 bg-card px-2 py-1 text-xs text-primary-700 hover:bg-paper-100" />
         <div className="absolute inset-x-0 top-0 h-0.5 bg-accent-500 opacity-0 group-hover:opacity-100" />
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -44,6 +46,13 @@ export function CourseEntry({ course, heading: Heading = "h2" }: { course: Cours
             {course._count.enrollments}
             <span className="sr-only"> {t("học viên", "students")}</span>
           </span>
+          {course.rating.average && (
+            <span className="inline-flex items-center gap-1">
+              <Star size={14} className="fill-current text-accent-500" />
+              {course.rating.average}
+              <span className="sr-only"> {t("trên 5 sao", "out of 5 stars")}</span>
+            </span>
+          )}
           <strong className="ml-auto text-base text-ink-900">{formatPrice(course.price)}</strong>
         </div>
         <Link to={`/courses/${course.id}`} className="btn-secondary mt-4 w-full">

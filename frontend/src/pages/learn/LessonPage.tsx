@@ -7,6 +7,8 @@ import api, { apiError } from "@/lib/api";
 import type { CourseDetail, Lesson } from "@/lib/types";
 import { EmptyState, ErrorBox, Loading, ProgressBar, Prose } from "@/components/common";
 import TutorWidget from "@/components/ai/TutorWidget";
+import AssignmentPlayer from "./AssignmentPlayer";
+import LessonTools from "./LessonTools";
 import QuizPlayer from "./QuizPlayer";
 import { useLanguage } from "@/lib/i18n";
 
@@ -32,7 +34,22 @@ function VideoPlayer({ lessonId, title }: { lessonId: string; title: string }) {
   if (yt) {
     return <iframe className="aspect-video w-full rounded" src={`https://www.youtube.com/embed/${yt[1]}`} title={title} allowFullScreen />;
   }
-  return <video className="aspect-video w-full rounded bg-ink-950" src={url.startsWith("/api") ? `${API_URL}${url}` : url} controls preload="metadata" aria-label={title} />;
+  const positionKey = `video-position-${lessonId}`;
+  return (
+    <video
+      className="aspect-video w-full rounded bg-ink-950"
+      src={url.startsWith("/api") ? `${API_URL}${url}` : url}
+      controls
+      preload="metadata"
+      aria-label={title}
+      // Resumes where this browser stopped.
+      onLoadedMetadata={(e) => {
+        e.currentTarget.currentTime = Number(localStorage.getItem(positionKey)) || 0;
+      }}
+      onTimeUpdate={(e) => e.currentTarget.currentTime > 5 && localStorage.setItem(positionKey, String(Math.floor(e.currentTarget.currentTime)))}
+      onEnded={() => localStorage.removeItem(positionKey)}
+    />
+  );
 }
 
 export default function LessonPage() {
@@ -72,7 +89,7 @@ export default function LessonPage() {
     onSuccess: (res, completed) => {
       queryClient.invalidateQueries({ queryKey: ["progress", courseId] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      if (completed && res.data.progress >= 100) toast.success(t("Bạn đã hoàn thành khóa học. Tuyệt vời!", "You completed the course. Great work!"));
+      if (completed && res.data.progress >= 100) toast.success(t("Bạn đã hoàn thành khóa học. Chứng chỉ đã có trong trang Hồ sơ.", "You completed the course. Your certificate is on your profile page."));
       else if (completed && next) navigate(`/learn/${courseId}/${next.id}`);
     },
     onError: (err) => toast.error(apiError(err, t("Đã xảy ra lỗi. Vui lòng thử lại.", "Something went wrong. Please try again."))),
@@ -155,12 +172,13 @@ export default function LessonPage() {
               {lesson.videoUrl && <div className="border border-paper-300 bg-card p-1"><VideoPlayer key={lesson.id} lessonId={lesson.id} title={lesson.title} /></div>}
               {lesson.content ? <Prose text={lesson.content} /> : lesson.description && <p className="text-ink-600">{lesson.description}</p>}
               {lesson.type === "QUIZ" && <QuizPlayer key={lesson.id} lessonId={lesson.id} courseId={courseId!} onPassed={() => queryClient.invalidateQueries({ queryKey: ["progress", courseId] })} />}
+              {lesson.type === "ASSIGNMENT" && <AssignmentPlayer key={lesson.id} lessonId={lesson.id} courseId={courseId!} />}
             </>
           )}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-paper-300 pt-5">
-            {/* Quiz lessons are completed by passing the quiz. */}
-            {enrolled && !lesson.locked && lesson.type !== "QUIZ" && (
+            {/* Quizzes and assignments are completed by passing them. */}
+            {enrolled && !lesson.locked && lesson.type !== "QUIZ" && lesson.type !== "ASSIGNMENT" && (
               <button type="button" className={isDone ? "btn-secondary gap-2" : "btn-primary gap-2"} onClick={() => toggle.mutate(!isDone)} disabled={toggle.isPending}>
                 {isDone ? <CheckCircle2 className="h-4 w-4 text-olive-700" /> : <Circle className="h-4 w-4" />}
                 {isDone ? t("Đã hoàn thành · Bỏ đánh dấu", "Completed · Mark incomplete") : t("Đánh dấu hoàn thành", "Mark as complete")}
@@ -182,6 +200,7 @@ export default function LessonPage() {
               )}
             </div>
           </div>
+          {!lesson.locked && <LessonTools key={lesson.id} lessonId={lesson.id} canDraft={Boolean(lesson.content)} />}
         </div>
       </article>
     </div>

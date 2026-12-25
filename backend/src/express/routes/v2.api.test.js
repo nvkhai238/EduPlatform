@@ -2,6 +2,8 @@
 // and deletes them afterwards, so it never touches seeded data.
 process.env.LLM_API_KEY = '';
 process.env.OPENAI_API_KEY = '';
+process.env.EMBEDDING_API_KEY = '';
+process.env.SMTP_HOST = '';
 process.env.VNPAY_TMN_CODE = 'TESTTMN';
 process.env.VNPAY_HASH_SECRET = 'TESTSECRET';
 

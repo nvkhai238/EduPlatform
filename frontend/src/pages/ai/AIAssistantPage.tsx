@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Check, Map as MapIcon, MessageSquare, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import { isStaff, useAuth } from "@/lib/auth";
-import type { Conversation, Dashboard, LearningPath } from "@/lib/types";
+import type { AiUsage, Conversation, Dashboard, LearningPath } from "@/lib/types";
 import { PageHeader, inputClass, labelClass } from "@/components/common";
 import TutorChat, { PathView } from "@/components/ai/TutorChat";
 import { useLanguage } from "@/lib/i18n";
@@ -88,6 +88,8 @@ export default function AIAssistantPage() {
   const staffPrompts = [t("Tạo bài kiểm tra 5 câu về useEffect", "Create a 5-question quiz about useEffect"), t("Học viên đang gặp khó ở bài nào?", "Which lessons are learners struggling with?"), t("Soạn đề cương bài học về xác thực JWT", "Draft a lesson outline on JWT authentication"), t("Gợi ý tiêu chí chấm cho dự án REST API nhỏ", "Suggest grading criteria for a small REST API project")];
 
   const status = useQuery({ queryKey: ["ai-status"], queryFn: async () => (await api.get<{ llm: boolean; model: string | null }>("/ai/status")).data });
+  const usage = useQuery({ queryKey: ["ai-usage"], queryFn: async () => (await api.get<AiUsage>("/ai/usage")).data });
+  const quotaLeft = usage.data && Math.max(0, Math.round(100 * (1 - usage.data.used / usage.data.limit)));
   const conversations = useQuery({ queryKey: ["ai-conversations", "all"], queryFn: async () => (await api.get<Conversation[]>("/ai/conversations")).data });
   const dashboard = useQuery({ queryKey: ["dashboard"], queryFn: async () => (await api.get<Dashboard>("/dashboard")).data });
 
@@ -118,10 +120,17 @@ export default function AIAssistantPage() {
         title={t("Gia sư AI & Lộ trình học", "AI Tutor & Learning Paths")}
         description={staff ? t("Hỗ trợ giảng dạy với bài kiểm tra, đề cương bài học dựa trên giáo trình và phân tích lớp học.", "Support teaching with quizzes, course-grounded lesson outlines, and class insights.") : t("Hỏi đáp dựa trên nội dung khóa học, tạo lộ trình học phù hợp và theo dõi các bước tiếp theo.", "Ask questions grounded in course content, build a learning path, and track your next steps.")}
         actions={
+          <>
+          {status.data?.llm && quotaLeft !== undefined && (
+            <span className={`rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums ${quotaLeft > 15 ? "bg-paper-200 text-ink-700" : "bg-danger-100 text-danger-700"}`}>
+              {t(`Hạn mức hôm nay còn ${quotaLeft}%`, `${quotaLeft}% of today's quota left`)}
+            </span>
+          )}
           <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${status.data?.llm ? "bg-olive-100 text-olive-700" : "bg-accent-100 text-accent-700"}`}>
             <span className={`h-2 w-2 rounded-full ${status.data?.llm ? "bg-olive-700" : "bg-accent-500"}`} />
             {status.data?.llm ? `${t("Mô hình:", "Model:")} ${status.data.model}` : t("Chế độ ngoại tuyến · Chỉ truy xuất", "Offline mode · Retrieval only")}
           </span>
+          </>
         }
       />
 

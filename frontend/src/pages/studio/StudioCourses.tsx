@@ -2,7 +2,7 @@ import StudioTable from "./StudioTable";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import type { CourseCard } from "@/lib/types";
 import { EmptyState, ErrorBox, LevelBadge, Loading, PageHeader } from "@/components/common";
@@ -42,9 +42,14 @@ export default function StudioCourses() {
         eyebrow="Studio"
         title={t("Khóa học", "Courses")}
         actions={
-          <Link to="/studio/courses/new" className="btn-primary gap-2">
-            <Plus className="h-4 w-4" /> {t("Khóa học mới", "New course")}
-          </Link>
+          <>
+            <Link to="/studio/ai-course" className="btn-secondary gap-2">
+              <Sparkles className="h-4 w-4" /> {t("Tạo từ tài liệu", "From a document")}
+            </Link>
+            <Link to="/studio/courses/new" className="btn-primary gap-2">
+              <Plus className="h-4 w-4" /> {t("Khóa học mới", "New course")}
+            </Link>
+          </>
         }
       />
       {isLoading ? (
