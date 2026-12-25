@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Bot, Layers } from "lucide-react";
+import { ArrowRight, Bot, Layers, MessagesSquare, Target } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { CourseCard, Dashboard } from "@/lib/types";
@@ -72,6 +72,18 @@ export default function DashboardPage() {
           <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700">{t("Ôn tập ngay", "Review now")} <ArrowRight className="h-4 w-4" /></span>
         </Link>
       )}
+
+      <section aria-label={t("Luyện tập cùng AI", "Practice with AI")} className="grid gap-3 sm:grid-cols-2">
+        {([
+          ["/practice", Target, t("Luyện chỗ hay sai", "Practice your weak spots"), t("Câu hỏi mới soạn từ chính những câu bạn trả lời sai.", "New questions written from the ones you got wrong.")],
+          ["/interview", MessagesSquare, t("Phỏng vấn thử", "Mock interview"), t("Năm câu hỏi, chấm từng câu và nhận xét cuối buổi.", "Five questions, each one scored, and a report at the end.")],
+        ] as const).map(([to, Icon, title, text]) => (
+          <Link key={to} to={to} className="card flex items-start gap-3">
+            <Icon aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-accent-700" />
+            <span className="min-w-0"><span className="block font-display text-xl font-semibold text-ink-900">{title}</span><span className="block text-sm text-ink-600">{text}</span></span>
+          </Link>
+        ))}
+      </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
         <section className="card lg:col-span-7">

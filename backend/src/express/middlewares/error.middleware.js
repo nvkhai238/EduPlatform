@@ -12,7 +12,8 @@ function notFoundHandler(_req, res) {
 
 // Maps known Prisma errors to HTTP codes; everything else is a 500 without internals leaking.
 function errorHandler(err, _req, res, _next) {
-  if (err?.status >= 400 && err.status < 500) {
+  // 503 is thrown on purpose when an outside service (the LLM) is down.
+  if ((err?.status >= 400 && err.status < 500) || err?.status === 503) {
     return res.status(err.status).json({ message: err.message });
   }
   if (err?.code === 'P2025') {

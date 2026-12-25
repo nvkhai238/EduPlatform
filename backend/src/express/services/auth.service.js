@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { usersService } = require('./users.service');
 const { mailService } = require('./mail.service');
+const { httpError } = require('../middlewares/error.middleware');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -19,6 +20,10 @@ function jwtSecret() {
 
 // Signing with the current password hash makes a reset link single use: it dies once the password changes.
 const resetSecret = (user) => `${jwtSecret()}:${user.password}`;
+
+// A separate secret, so a verification link can never be used as a sign-in token.
+const verifySecret = () => `${jwtSecret()}:verify-email`;
+const signVerifyToken = (user) => jwt.sign({ sub: user.id }, verifySecret(), { expiresIn: '7d' });
 
 function signToken(user) {
   const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
@@ -111,7 +116,7 @@ const authService = {
       ...data,
       password: hashedPassword,
     });
-    mailService.sendWelcome(user.email);
+    mailService.sendWelcome(user.email, signVerifyToken(user));
 
     return this.buildAuthResponse(user);
   },
@@ -144,6 +149,8 @@ const authService = {
       });
       mailService.sendWelcome(user.email);
     }
+    // Google has already confirmed the mailbox.
+    await usersService.markEmailVerified(user.id);
 
     return this.buildAuthResponse(user);
   },
@@ -175,6 +182,23 @@ const authService = {
       throw new Error('INVALID_RESET_TOKEN');
     }
     await usersService.updatePassword(user.id, await bcrypt.hash(password, 10));
+    // The link was opened from the mailbox.
+    await usersService.markEmailVerified(user.id);
+  },
+
+  async resendVerification(userId) {
+    const user = await usersService.findById(userId);
+    if (!user.emailVerifiedAt) mailService.sendVerification(user.email, signVerifyToken(user));
+  },
+
+  async verifyEmail(token) {
+    let id;
+    try {
+      id = jwt.verify(token, verifySecret()).sub;
+    } catch {
+      throw httpError(400, 'Verification link is invalid or has expired');
+    }
+    await usersService.markEmailVerified(id);
   },
 
   // Captcha is enforced only when RECAPTCHA_SECRET_KEY is configured (skipped in local dev).

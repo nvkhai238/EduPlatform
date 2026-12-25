@@ -2,6 +2,8 @@ const nodemailer = require('nodemailer');
 
 const appUrl = () => process.env.CORS_ORIGIN || 'http://localhost:5173';
 
+const verifyUrl = (token) => `${appUrl()}/verify-email?token=${token}`;
+
 const mailService = {
   isEnabled() {
     return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD);
@@ -36,19 +38,40 @@ const mailService = {
   },
 
   // The name is chosen by whoever signs up, possibly with someone else's address, so it stays out of the mail.
-  sendWelcome(to) {
+  sendWelcome(to, verifyToken) {
     this.sendInBackground({
       to,
       subject: 'Chào mừng bạn đến với EduPlatform',
       text: `Chào bạn,
 
 Tài khoản EduPlatform của bạn đã sẵn sàng. Bắt đầu học tại: ${appUrl()}/courses
-
-Nếu bạn không tạo tài khoản này, hãy trả lời email này để chúng tôi hỗ trợ.
+${verifyToken ? `
+Xác minh email để dùng đủ hạn mức AI mỗi ngày (liên kết có hiệu lực 7 ngày):
+${verifyUrl(verifyToken)}
+` : ''}
+Nếu bạn không tạo tài khoản này, đừng mở liên kết xác minh và hãy trả lời email này để chúng tôi hỗ trợ.
 
 ---
-Your EduPlatform account is ready. Start learning at the link above.
-If you did not create this account, reply to this email.
+Your EduPlatform account is ready. Start learning at the first link.${verifyToken ? ' Open the second one to verify your email and unlock the full daily AI quota.' : ''}
+If you did not create this account, do not open the verification link and reply to this email.
+`,
+    });
+  },
+
+  sendVerification(to, token) {
+    this.sendInBackground({
+      to,
+      subject: 'Xác minh email EduPlatform',
+      text: `Chào bạn,
+
+Mở liên kết sau để xác minh email (hiệu lực 7 ngày):
+${verifyUrl(token)}
+
+Nếu bạn không tạo tài khoản EduPlatform, hãy bỏ qua email này.
+
+---
+Open the link above to verify your email (valid for 7 days).
+If you did not create an EduPlatform account, ignore this email.
 `,
     });
   },

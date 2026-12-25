@@ -21,6 +21,10 @@ function describe({ type, data }: AppNotification, t: (vi: string, en: string) =
       return [t(`Thông báo mới từ ${data.course}`, `New announcement from ${data.course}`), data.title];
     case "CERTIFICATE":
       return [t(`Bạn đã nhận chứng chỉ ${data.course}`, `You earned the ${data.course} certificate`)];
+    case "SUBMISSION":
+      return [t(`${data.name} nộp bài ${data.lesson}, đang chờ bạn chấm`, `${data.name} submitted ${data.lesson} and is waiting for your grade`)];
+    case "GRADED":
+      return [t(`Giảng viên đã chấm bài ${data.lesson}: ${data.score}/100`, `Your instructor graded ${data.lesson}: ${data.score}/100`)];
   }
 }
 

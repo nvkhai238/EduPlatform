@@ -12,6 +12,7 @@ const { paymentsRouter } = require('./payments.routes');
 const { contactRouter } = require('./contact.routes');
 const { communityRouter } = require('./community.routes');
 const { studyRouter } = require('./study.routes');
+const { coachRouter } = require('./coach.routes');
 
 const apiRouter = Router();
 
@@ -30,6 +31,7 @@ apiRouter.use(lessonsRouter);
 // Before curriculumRouter, which only lets staff past /lessons and /sections.
 apiRouter.use(communityRouter);
 apiRouter.use(studyRouter);
+apiRouter.use(coachRouter);
 apiRouter.use(curriculumRouter);
 
 module.exports = { apiRouter };

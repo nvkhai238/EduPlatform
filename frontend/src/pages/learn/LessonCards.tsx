@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
-import api, { apiError } from "@/lib/api";
+import api, { aiError } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { Flashcard } from "@/lib/types";
 import CardForm from "@/components/CardForm";
@@ -21,11 +21,7 @@ export default function LessonCards({ lessonId, canDraft }: { lessonId: string; 
     onError: (err) => {
       const status = (err as { response?: { status?: number } }).response?.status;
       toast.error(
-        status === 429
-          ? t("Bạn đã dùng hết lượt AI. Vui lòng thử lại sau hoặc tự thêm thẻ.", "You have reached the AI limit. Try again later or add cards yourself.")
-          : status === 422
-            ? t("Không tạo thêm được thẻ mới từ bài này.", "No new cards could be made from this lesson.")
-            : apiError(err),
+        status === 422 ? t("Không tạo thêm được thẻ mới từ bài này.", "No new cards could be made from this lesson.") : aiError(err, t),
       );
     },
   });

@@ -28,7 +28,7 @@ const progressService = {
     return value;
   },
 
-  async setLessonCompletion(studentId, lessonId, completed) {
+  async setLessonCompletion(studentId, lessonId, completed, { countActivity = true } = {}) {
     const lesson = await prisma.lesson.findUnique({
       where: { id: lessonId },
       select: { id: true, section: { select: { courseId: true } } },
@@ -49,7 +49,7 @@ const progressService = {
       update: { isCompleted: completed, lastWatchedAt: new Date() },
     });
 
-    if (completed) await achievementsService.recordActivity(studentId);
+    if (completed && countActivity) await achievementsService.recordActivity(studentId);
 
     return { courseId, progress: await this.recomputeCourseProgress(studentId, courseId) };
   },

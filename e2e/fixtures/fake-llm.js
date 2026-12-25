@@ -37,6 +37,38 @@ const CARDS_JSON = JSON.stringify({
   ],
 });
 
+const PRACTICE_JSON = JSON.stringify({
+  questions: [1, 2].map((n) => ({ source: 1, prompt: `Fake LLM practice ${n}: pick the right one`, options: ['right', 'wrong a', 'wrong b', 'wrong c'], correctIndex: 0, explanation: 'Because it is right.' })),
+});
+
+/** First question, graded turns or the final report, told apart by the JSON shape each prompt asks for. */
+function interviewReply(system, question) {
+  if (system.includes('Write the report')) {
+    return JSON.stringify({ summary: 'Fake LLM report.', strengths: ['Clear answers'], improvements: ['Give an example'], study: ['primary key and JOIN'] });
+  }
+  const next = `Fake LLM interview question ${(question.match(/^Q\d+:/gm) || []).length + 1}?`;
+  if (!system.includes('Judge only')) return JSON.stringify({ question: next });
+  return JSON.stringify({ score: 8, feedback: 'Fake LLM feedback.', better: 'Fake LLM sample answer.', question: next });
+}
+
+/** Full marks when the submission contains "return", none otherwise. */
+function gradeReply(user) {
+  const maxima = [...user.matchAll(/\(max (\d+)\)/g)].map((m) => Number(m[1]));
+  const good = user.split('<submission>')[1].includes('return');
+  return JSON.stringify({
+    criteria: maxima.map((max) => ({ points: good ? max : 0, comment: good ? 'Works.' : 'Missing a result.' })),
+    summary: good ? 'Fake LLM: well done.' : 'Fake LLM: not there yet.',
+    suggestions: good ? [] : ['Return the result.'],
+  });
+}
+
+const OUTLINE_JSON = JSON.stringify({
+  title: 'Fake LLM course',
+  description: 'Made from a document.',
+  level: 'BEGINNER',
+  sections: [{ title: 'Basics', lessons: [{ title: 'First steps', parts: [1] }, { title: 'Next steps', parts: [2] }] }],
+});
+
 /** Decides the assistant turn from the conversation, the way a tool-using model would. */
 function reply(body) {
   const messages = body.messages || [];
@@ -46,6 +78,11 @@ function reply(body) {
 
   if (system.includes('multiple-choice quizzes')) return { content: QUIZ_JSON };
   if (system.includes('flashcards for spaced repetition')) return { content: CARDS_JSON };
+  if (system.includes('targeted practice')) return { content: PRACTICE_JSON };
+  if (system.includes('technical interviewer')) return { content: interviewReply(system, question) };
+  if (system.includes('You grade')) return { content: gradeReply(question) };
+  if (system.includes('outline of an online course')) return { content: OUTLINE_JSON };
+  if (system.includes('You rewrite source text')) return { content: 'Fake LLM lesson text. '.repeat(10) };
   if (body.tools?.length && last.role === 'user') {
     return {
       content: '',

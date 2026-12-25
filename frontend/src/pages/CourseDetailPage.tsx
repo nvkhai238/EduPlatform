@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, CheckCircle2, Lock, Pencil, PlayCircle, FileText } from "lucide-react";
+import { Bot, CheckCircle2, Lock, Pencil, PencilLine, PlayCircle, FileText } from "lucide-react";
 import api, { apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { CourseDetail } from "@/lib/types";
@@ -127,7 +127,7 @@ export default function CourseDetailPage() {
               </h3>
               <ul className="py-1">
                 {section.lessons.map((lesson) => {
-                  const Icon = lesson.locked ? Lock : lesson.type === "VIDEO" ? PlayCircle : FileText;
+                  const Icon = lesson.locked ? Lock : lesson.type === "VIDEO" ? PlayCircle : lesson.type === "ASSIGNMENT" ? PencilLine : FileText;
                   const row = (
                     <>
                       <Icon className={`h-4 w-4 shrink-0 ${lesson.locked ? "text-ink-500" : "text-primary-700"}`} />

@@ -5,12 +5,14 @@ import { EmptyState, ErrorBox, Loading } from "@/components/common";
 import { CourseEntry } from "@/components/catalogue/CourseEntry";
 import { JournalEntry } from "@/components/catalogue/JournalEntry";
 import api, { apiError } from "@/lib/api";
+import { isStaff, useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import type { CourseCard, PublishedArticleCard } from "@/lib/types";
 import readingRoom from "@/assets/british-museum-reading-room.webp";
 
 export default function HomePage() {
   const { t } = useLanguage();
+  const user = useAuth();
   const courses = useQuery({ queryKey: ["courses", "", "", ""], queryFn: async () => (await api.get<CourseCard[]>("/courses")).data });
   const articles = useQuery({ queryKey: ["articles", ""], queryFn: async () => (await api.get<PublishedArticleCard[]>("/articles")).data });
   const principles = [
@@ -23,6 +25,14 @@ export default function HomePage() {
       t("Lộ trình cá nhân hóa", "A personal learning path"),
       t("Lập kế hoạch học theo mục tiêu và thời gian của bạn.", "Plan your week around your goals and study time."),
     ],
+  ];
+
+  const aiFeatures = [
+    ["/practice", t("Luyện chỗ hay sai", "Practice your weak spots"), t("AI đọc lại các câu bạn trả lời sai và soạn câu hỏi mới về đúng ý đó, kèm bài học nên xem lại.", "AI reads the questions you got wrong and writes new ones on the same ideas, with the lesson to review.")],
+    ["/interview", t("Phỏng vấn thử", "Mock interview"), t("Hỏi từng câu, chấm từng câu, đào sâu chỗ yếu. Dán tin tuyển dụng để câu hỏi sát công việc bạn nhắm tới.", "One question at a time, each scored, with follow-ups on weak points. Paste a job post to make it specific.")],
+    ["/courses", t("Bài tập được chấm chi tiết", "Assignments with detailed grading"), t("Viết mã, chạy thử ngay trong trình duyệt, rồi nhận điểm và nhận xét theo từng tiêu chí.", "Write code, run the tests in your browser, then get a score and comments for each criterion.")],
+    // Learners cannot open the Studio.
+    ...(user && !isStaff(user.role) ? [] : [["/studio/ai-course", t("Tài liệu thành khóa học", "Documents into courses"), t("Dành cho giảng viên: dán tài liệu, nhận bản nháp gồm chương, bài học và bài kiểm tra.", "For instructors: paste a document and get a draft with sections, lessons and quizzes.")]]),
   ];
 
   return (
@@ -156,6 +166,17 @@ export default function HomePage() {
             <sup className="text-primary-700">[1]</sup>
           </p>
           <p className="mt-2 text-xs text-ink-600">{t("[1] Bài 3: Kiến trúc RAG", "[1] Lesson 3: RAG Architecture")}</p>
+        </div>
+      </section>
+      <section className="mb-10 sm:mb-14">
+        <h2 className="font-display text-3xl">{t("Không chỉ hỏi đáp", "More than a chat box")}</h2>
+        <div className="mt-5 grid gap-x-8 border-t border-paper-300 sm:grid-cols-2">
+          {aiFeatures.map(([to, title, text]) => (
+            <Link key={title} to={to} className="group border-b border-paper-300 py-5">
+              <h3 className="flex items-center gap-2 text-primary-700 group-hover:underline">{title} <ArrowRight aria-hidden="true" size={18} /></h3>
+              <p className="mt-1 text-ink-600">{text}</p>
+            </Link>
+          ))}
         </div>
       </section>
       <div className="ornament" aria-hidden="true"></div>

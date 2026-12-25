@@ -48,6 +48,11 @@ const usersService = {
     return prisma.user.update({ where: { id }, data: { password }, select: { id: true } });
   },
 
+  /** Keeps the first date. */
+  markEmailVerified(id) {
+    return prisma.user.updateMany({ where: { id, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } });
+  },
+
   updateRole(id, role) {
     return prisma.user.update({ where: { id }, data: { role }, select: publicUserSelect });
   },

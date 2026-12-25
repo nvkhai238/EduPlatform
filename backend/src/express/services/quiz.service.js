@@ -1,7 +1,7 @@
 const { z } = require('zod');
 const { prisma } = require('../lib/prisma');
 const { lessonAccess } = require('../lib/access');
-const { gradeQuiz, clozeToMultipleChoice } = require('../lib/quiz');
+const { gradeQuiz, clozeToMultipleChoice, shuffleOptions } = require('../lib/quiz');
 const { clozeQuestions } = require('../lib/text');
 const { httpError } = require('../middlewares/error.middleware');
 const { achievementsService } = require('./achievements.service');
@@ -36,10 +36,10 @@ async function llmDraft(userId, title, passages, count) {
     userId,
     schema: draftSchema,
     system:
-      'You write multiple-choice quizzes for an online course. Reply with JSON only: {"questions":[{"prompt":"...","options":["..."],"correctIndex":0,"explanation":"..."}]}. 4 options each, exactly one correct, grounded only in the given material, same language as the material.',
+      'You write multiple-choice quizzes for an online course. Reply with JSON only: {"questions":[{"prompt":"...","options":["..."],"correctIndex":0,"explanation":"..."}]}. 4 options each, exactly one correct, grounded only in the given material, same language as the material. Explanations never name an option by letter or number.',
     user: `Lesson: ${title}\nWrite ${count} questions.\n\nMaterial:\n${passages.map((p) => p.content).join('\n\n')}`,
   });
-  return draft && draft.questions.filter((q) => q.correctIndex < q.options.length).slice(0, count);
+  return draft && draft.questions.filter((q) => q.correctIndex < q.options.length).slice(0, count).map((q) => shuffleOptions(q));
 }
 
 const quizService = {
@@ -116,4 +116,4 @@ const quizService = {
   },
 };
 
-module.exports = { quizService };
+module.exports = { quizService, llmDraft };

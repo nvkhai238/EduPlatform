@@ -1,6 +1,24 @@
 module.exports = [
   {
     category: 'Study Skills',
+    title: 'Luyện tập, phỏng vấn thử và bài tập AI chấm trên EduPlatform',
+    excerpt: 'Cách dùng ba công cụ luyện tập có AI, cách AI cho điểm và những điều AI có thể làm sai.',
+    content: `EduPlatform có ba cách luyện tập cùng AI. Cả ba đều nằm trong menu tài khoản hoặc ngay trong bài học, và đều tính vào hạn mức AI mỗi ngày.
+
+Luyện chỗ hay sai: khi bạn trả lời sai trong một bài kiểm tra, hệ thống ghi nhớ câu đó. Mở mục "Luyện chỗ hay sai" để xem những bài bạn sai nhiều nhất, rồi bấm "Soạn 5 câu từ lỗi sai". AI viết câu hỏi mới về đúng ý bạn chưa vững, dựa trên nội dung bài học. Sau khi nộp, mỗi câu có lời giải thích và liên kết đến bài cần xem lại. Câu nào sai tiếp sẽ được đưa vào bộ sau. Nếu chưa có câu sai nào, bạn chọn một khóa học đang theo để luyện.
+
+Phỏng vấn thử: chọn chủ đề và vị trí (thực tập, junior hoặc middle), dán thêm tin tuyển dụng nếu muốn câu hỏi sát công việc. Một buổi có 5 câu. Mỗi câu trả lời được chấm trên thang 10, kèm nhận xét và một câu trả lời mẫu. AI thường hỏi tiếp vào chỗ bạn trả lời còn thiếu, giống một buổi phỏng vấn thật. Cuối buổi bạn nhận điểm trên thang 100, điểm mạnh, điểm cần cải thiện và những bài học nên xem lại. Nếu phải dừng giữa chừng, buổi phỏng vấn được giữ trong danh sách để bạn làm tiếp.
+
+Bài tập AI chấm: một số khóa học có bài tập viết hoặc bài tập JavaScript. Với bài JavaScript, bấm "Chạy thử" để kiểm tra mã ngay trong trình duyệt trước khi nộp. Khi nộp, AI chấm theo các tiêu chí giảng viên đặt ra và nói rõ được bao nhiêu điểm ở từng tiêu chí. Từ 70 điểm là đạt và bài học được tính là hoàn thành. Bạn nộp lại được nhiều lần.
+
+AI có thể sai: điểm và nhận xét của AI là góp ý để bạn tiến bộ, không phải kết luận cuối cùng. AI có thể hiểu nhầm đề, bỏ sót lỗi hoặc chấm hai lần ra hai điểm khác nhau. Giảng viên xem được mọi bài nộp trong khóa của mình, sửa được điểm và viết nhận xét, khi đó bạn nhận được thông báo. Nếu AI không chấm được, bài của bạn vẫn được lưu và chuyển cho giảng viên.
+
+Ai xem được: bộ luyện tập và buổi phỏng vấn thử chỉ hiện với bạn. Bài nộp hiện với bạn và giảng viên của khóa học. Câu trả lời được gửi đến nhà cung cấp mô hình AI để xử lý, vì vậy đừng viết mật khẩu, khóa API hay thông tin riêng tư vào đó.
+
+Hạn mức: mỗi tài khoản có một hạn mức AI mỗi ngày, làm mới lúc 0 giờ. Tài khoản chưa xác minh email có hạn mức nhỏ hơn. Sau khi đăng ký, hãy mở liên kết trong email để dùng đủ hạn mức; nếu không thấy thư, bấm "Gửi lại email" ở thanh thông báo đầu trang và kiểm tra cả hộp thư rác.`,
+  },
+  {
+    category: 'Study Skills',
     title: 'Ghi chú, thẻ ghi nhớ, hỏi đáp và chứng chỉ trên EduPlatform',
     excerpt: 'Cách dùng các công cụ dưới mỗi bài học, và cách nhận, chia sẻ chứng chỉ khi học xong.',
     content: `Dưới mỗi bài học có ba thẻ công cụ: Ghi chú, Hỏi đáp và Thẻ ghi nhớ. Bạn dùng được chúng ở mọi bài mình có quyền xem.

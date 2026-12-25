@@ -18,6 +18,8 @@ const backendEnv = {
   EMBEDDING_API_KEY: "",
   EMBEDDING_BASE_URL: "",
   SMTP_HOST: "",
+  // Every test signs up its own learner from the same address.
+  SIGNUP_LIMIT: "1000",
 };
 
 export default defineConfig({

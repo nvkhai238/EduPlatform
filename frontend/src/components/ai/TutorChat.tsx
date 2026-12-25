@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bot, Loader2, Search, Send, Square, User as UserIcon, Wrench } from "lucide-react";
-import api from "@/lib/api";
+import api, { aiError } from "@/lib/api";
 import { streamChat } from "@/lib/stream";
 import type { ChatMessage, ChatSource, LearningPath } from "@/lib/types";
 import { CodeBlock, LevelBadge, Loading, inputClass } from "@/components/common";
@@ -239,7 +239,7 @@ export default function TutorChat({ conversationId, onConversationChange, course
         await refresh(id);
       } else {
         const { status, code } = err as { status?: number; code?: string };
-        toast.error(code === "AI_DAILY_QUOTA" ? t("Bạn đã dùng hết hạn mức Gia sư AI hôm nay. Hạn mức được làm mới lúc 0 giờ.", "You have used today's AI Tutor quota. It resets at midnight (GMT+7).") : status === 429 ? t("Bạn đã hỏi khá nhiều. Vui lòng thử lại sau ít phút.", "You have asked a lot of questions. Please try again in a few minutes.") : err instanceof Error ? err.message : t("Gia sư AI chưa thể trả lời. Vui lòng thử lại.", "The AI Tutor could not respond. Please try again."));
+        toast.error(aiError({ response: { status, data: { code } } }, t, err instanceof Error ? err.message : t("Gia sư AI chưa thể trả lời. Vui lòng thử lại.", "The AI Tutor could not respond. Please try again.")));
         setMessage(question);
       }
     } finally {

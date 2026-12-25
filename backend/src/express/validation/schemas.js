@@ -1,6 +1,7 @@
 const { ArticleStatus, CourseLevel, LessonType, UserRole } = require('@prisma/client');
 const { z } = require('zod');
 
+const INTERVIEW_TOPICS = ['frontend', 'backend', 'database', 'git', 'algorithms', 'behavioral'];
 const optionalUrl = z.string().trim().url().nullable().optional();
 const optionalId = z.string().trim().min(1).nullable().optional();
 
@@ -178,7 +179,67 @@ const cardReviewSchema = z.object({
   grade: z.enum(['again', 'good', 'easy']),
 });
 
+const verifyEmailSchema = z.object({
+  token: z.string().min(1),
+});
+
+const practiceSchema = z.object({
+  courseId: z.string().trim().min(1).optional(),
+});
+
+const interviewSchema = z.object({
+  topic: z.enum(INTERVIEW_TOPICS),
+  level: z.enum(['intern', 'junior', 'middle']),
+  language: z.enum(['vi', 'en']),
+  jobDescription: z.string().trim().max(4000).optional().transform((value) => value || null),
+});
+
+const interviewAnswerSchema = z.object({
+  turn: z.number().int().min(0),
+  answer: z.string().trim().min(1).max(4000),
+});
+
+const assignmentSchema = z
+  .object({
+    kind: z.enum(['ESSAY', 'CODE']),
+    starterCode: z.string().max(10000).nullable().optional(),
+    tests: z
+      .array(
+        z
+          .object({ call: z.string().trim().min(1).max(500), expected: z.unknown() })
+          .refine((test) => test.expected !== undefined, { message: 'expected is required', path: ['expected'] }),
+      )
+      .max(20)
+      .default([]),
+    rubric: z
+      .array(z.object({ name: z.string().trim().min(1).max(200), points: z.number().int().min(1).max(100) }))
+      .min(1)
+      .max(8),
+  })
+  .transform((data) => (data.kind === 'CODE' ? data : { ...data, starterCode: null, tests: [] }));
+
+const submissionSchema = z.object({
+  content: z.string().trim().min(1).max(12000),
+});
+
+const gradeSchema = z.object({
+  score: z.number().int().min(0).max(100),
+  note: z.string().trim().max(2000).optional().transform((value) => value || null),
+});
+
+const documentSchema = z.object({
+  text: z.string().trim().min(300).max(40000),
+});
+
 module.exports = {
+  verifyEmailSchema,
+  practiceSchema,
+  interviewSchema,
+  interviewAnswerSchema,
+  assignmentSchema,
+  submissionSchema,
+  gradeSchema,
+  documentSchema,
   registerSchema,
   loginSchema,
   googleAuthSchema,

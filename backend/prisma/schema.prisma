@@ -16,6 +16,8 @@ model User {
   role            UserRole       @default(STUDENT)
   avatar          String?
   bio             String?
+  // Null until the mailbox is confirmed; the AI quota is smaller until then.
+  emailVerifiedAt DateTime?
   updatedAt       DateTime       @updatedAt
   createdAt       DateTime       @default(now())
   teachingCourses Course[]       @relation("TeacherCourses")
@@ -35,6 +37,9 @@ model User {
   flashcards      Flashcard[]
   savedCourses    SavedCourse[]
   notifications   Notification[]
+  submissions     Submission[]
+  practiceSets    PracticeSet[]
+  interviews      Interview[]
 
   @@map("users")
 }
@@ -47,6 +52,8 @@ model AiUsage {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
+  // The site-wide daily total is summed by day.
+  @@index([day])
   @@map("ai_usage")
 }
 
@@ -142,6 +149,77 @@ model Flashcard {
   @@index([userId, dueAt])
   @@index([lessonId])
   @@map("flashcards")
+}
+
+/// Settings of an ASSIGNMENT lesson; the instructions are the lesson content.
+model Assignment {
+  lessonId    String  @id
+  // ESSAY or CODE (JavaScript).
+  kind        String
+  starterCode String?
+  // CODE only: [{ call, expected }], run in the learner's browser.
+  tests       Json    @default("[]")
+  // [{ name, points }]
+  rubric      Json
+  lesson      Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@map("assignments")
+}
+
+model Submission {
+  id          String   @id @default(uuid())
+  lessonId    String
+  studentId   String
+  content     String
+  // 0 to 100; null while nobody has graded it.
+  score       Int?
+  // { summary, criteria: [{ name, points, max, comment }], suggestions }
+  feedback    Json?
+  // AI or TEACHER, whoever set the current score.
+  gradedBy    String?
+  teacherNote String?
+  createdAt   DateTime @default(now())
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, studentId, createdAt])
+  @@index([studentId])
+  @@map("submissions")
+}
+
+/// Private quiz written from the learner's own mistakes.
+model PracticeSet {
+  id        String   @id @default(uuid())
+  userId    String
+  // [{ prompt, options, correctIndex, explanation, lessonId }]
+  questions Json
+  answers   Int[]
+  // Null until submitted.
+  score     Int?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("practice_sets")
+}
+
+/// Mock interview. turns: [{ question, answer, score, feedback, better }], the last one is open until answered.
+model Interview {
+  id             String   @id @default(uuid())
+  userId         String
+  topic          String
+  level          String
+  language       String
+  jobDescription String?
+  turns          Json
+  // { summary, strengths, improvements, lessons } once finished.
+  report         Json?
+  score          Int?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("interviews")
 }
 
 model SavedCourse {
@@ -256,6 +334,8 @@ model Lesson {
   comments      Comment[]
   notes         Note[]
   flashcards    Flashcard[]
+  assignment    Assignment?
+  submissions   Submission[]
 
   @@index([sectionId, position])
   @@map("lessons")
@@ -461,4 +541,5 @@ enum LessonType {
   VIDEO
   TEXT
   QUIZ
+  ASSIGNMENT
 }

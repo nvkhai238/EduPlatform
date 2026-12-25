@@ -7,6 +7,7 @@ import api, { apiError } from "@/lib/api";
 import type { CourseDetail, Lesson } from "@/lib/types";
 import { EmptyState, ErrorBox, Loading, ProgressBar, Prose } from "@/components/common";
 import TutorWidget from "@/components/ai/TutorWidget";
+import AssignmentPlayer from "./AssignmentPlayer";
 import LessonTools from "./LessonTools";
 import QuizPlayer from "./QuizPlayer";
 import { useLanguage } from "@/lib/i18n";
@@ -171,12 +172,13 @@ export default function LessonPage() {
               {lesson.videoUrl && <div className="border border-paper-300 bg-card p-1"><VideoPlayer key={lesson.id} lessonId={lesson.id} title={lesson.title} /></div>}
               {lesson.content ? <Prose text={lesson.content} /> : lesson.description && <p className="text-ink-600">{lesson.description}</p>}
               {lesson.type === "QUIZ" && <QuizPlayer key={lesson.id} lessonId={lesson.id} courseId={courseId!} onPassed={() => queryClient.invalidateQueries({ queryKey: ["progress", courseId] })} />}
+              {lesson.type === "ASSIGNMENT" && <AssignmentPlayer key={lesson.id} lessonId={lesson.id} courseId={courseId!} />}
             </>
           )}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-paper-300 pt-5">
-            {/* Quiz lessons are completed by passing the quiz. */}
-            {enrolled && !lesson.locked && lesson.type !== "QUIZ" && (
+            {/* Quizzes and assignments are completed by passing them. */}
+            {enrolled && !lesson.locked && lesson.type !== "QUIZ" && lesson.type !== "ASSIGNMENT" && (
               <button type="button" className={isDone ? "btn-secondary gap-2" : "btn-primary gap-2"} onClick={() => toggle.mutate(!isDone)} disabled={toggle.isPending}>
                 {isDone ? <CheckCircle2 className="h-4 w-4 text-olive-700" /> : <Circle className="h-4 w-4" />}
                 {isDone ? t("Đã hoàn thành · Bỏ đánh dấu", "Completed · Mark incomplete") : t("Đánh dấu hoàn thành", "Mark as complete")}

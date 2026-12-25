@@ -1,6 +1,6 @@
 export type Role = "STUDENT" | "TEACHER" | "ADMIN";
 export type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
-export type LessonType = "VIDEO" | "TEXT" | "QUIZ";
+export type LessonType = "VIDEO" | "TEXT" | "QUIZ" | "ASSIGNMENT";
 export type ArticleStatus = "DRAFT" | "PUBLISHED";
 
 export interface User {
@@ -291,9 +291,82 @@ export interface Badge {
 
 export interface AppNotification {
   id: string;
-  type: "REVIEW" | "QUESTION" | "REPLY" | "ANNOUNCEMENT" | "CERTIFICATE";
-  data: Partial<Record<"name" | "course" | "lesson" | "excerpt" | "title", string>> & { rating?: number };
+  type: "REVIEW" | "QUESTION" | "REPLY" | "ANNOUNCEMENT" | "CERTIFICATE" | "SUBMISSION" | "GRADED";
+  data: Partial<Record<"name" | "course" | "lesson" | "excerpt" | "title", string>> & { rating?: number; score?: number };
   link: string;
   readAt: string | null;
   createdAt: string;
+}
+
+export interface PracticeSet {
+  id: string;
+  createdAt: string;
+  questions: { prompt: string; options: string[] }[];
+}
+
+export interface PracticeOverview {
+  topics: { lesson: LessonRef; answered: number; wrong: number }[];
+  sets: { id: string; score: number; createdAt: string }[];
+  /** The latest set when it is not submitted yet. */
+  open: PracticeSet | null;
+}
+
+export interface PracticeResult {
+  score: number;
+  results: { correct: boolean; correctIndex: number; explanation: string | null; lesson: Omit<LessonRef, "courseTitle"> | null }[];
+}
+
+export type InterviewTopic = "frontend" | "backend" | "database" | "git" | "algorithms" | "behavioral";
+export type InterviewLevel = "intern" | "junior" | "middle";
+
+export interface InterviewSummary {
+  id: string;
+  topic: InterviewTopic;
+  level: InterviewLevel;
+  /** 0 to 100; null until the interview is finished. */
+  score: number | null;
+  createdAt: string;
+}
+
+export interface Interview extends InterviewSummary {
+  total: number;
+  turns: { question: string; answer?: string; score?: number; feedback?: string; better?: string }[];
+  report: { summary: string; strengths: string[]; improvements: string[]; lessons: Omit<LessonRef, "courseTitle">[] } | null;
+}
+
+export interface CodeTest {
+  /** A JavaScript expression, for example sum([1, 2]). */
+  call: string;
+  expected: unknown;
+}
+
+export interface Assignment {
+  lessonId: string;
+  kind: "ESSAY" | "CODE";
+  starterCode: string | null;
+  tests: CodeTest[];
+  rubric: { name: string; points: number }[];
+}
+
+export interface Submission {
+  id: string;
+  content: string;
+  /** Null while it waits for the teacher. */
+  score: number | null;
+  feedback: { summary: string; suggestions: string[]; criteria: { name: string; points: number; max: number; comment: string }[] } | null;
+  gradedBy: "AI" | "TEACHER" | null;
+  teacherNote: string | null;
+  createdAt: string;
+}
+
+export interface TeacherSubmission extends Submission {
+  student: { id: string; name: string };
+  lesson: LessonRef;
+}
+
+export interface AiUsage {
+  used: number;
+  limit: number;
+  /** The quota stays small until the email address is confirmed. */
+  mustVerify: boolean;
 }

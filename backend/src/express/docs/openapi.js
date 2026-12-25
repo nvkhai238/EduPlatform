@@ -637,7 +637,7 @@ const lessonBody = jsonBody(
     duration: { type: 'integer', description: 'Minutes' },
     position: { type: 'integer' },
     isFree: { type: 'boolean' },
-    type: { type: 'string', enum: ['VIDEO', 'TEXT', 'QUIZ'] },
+    type: { type: 'string', enum: ['VIDEO', 'TEXT', 'QUIZ', 'ASSIGNMENT'] },
   },
   ['title'],
 );
@@ -764,7 +764,77 @@ Object.assign(openApiDocument.paths, {
     put: op('Study', 'Save a course', { params: [idParam('courseId')] }),
     delete: op('Study', 'Remove a saved course', { params: [idParam('courseId')] }),
   },
-  '/api/ai/usage': { get: op('AI', 'Your AI tokens used today and the daily limit') },
+  '/api/practice': {
+    get: op('Practice', 'Lessons you answer wrong most often, past sets and an unfinished set'),
+    post: op('Practice', 'AI writes 5 questions from your recent mistakes, or from one course', { body: jsonBody({ courseId: { type: 'string' } }) }),
+  },
+  '/api/practice/{id}/submit': {
+    post: op('Practice', 'Grade a practice set once; returns the right answers and lessons to review', {
+      params: [idParam()],
+      body: jsonBody({ answers: { type: 'array', items: { type: 'integer' } } }, ['answers']),
+    }),
+  },
+  '/api/interviews': {
+    get: op('Practice', 'Your mock interviews, newest first'),
+    post: op('Practice', 'Start a mock interview and get the first question', {
+      body: jsonBody(
+        {
+          topic: { type: 'string', enum: ['frontend', 'backend', 'database', 'git', 'algorithms', 'behavioral'] },
+          level: { type: 'string', enum: ['intern', 'junior', 'middle'] },
+          language: { type: 'string', enum: ['vi', 'en'] },
+          jobDescription: { type: 'string', maxLength: 4000 },
+        },
+        ['topic', 'level', 'language'],
+      ),
+    }),
+  },
+  '/api/interviews/{id}': {
+    get: op('Practice', 'One interview with scored answers and the report', { params: [idParam()] }),
+    delete: op('Practice', 'Delete an interview', { params: [idParam()] }),
+  },
+  '/api/interviews/{id}/answers': {
+    post: op('Practice', 'Answer the open question; returns the score and the next question, or the report after the fifth', {
+      params: [idParam()],
+      body: jsonBody({ turn: { type: 'integer', description: 'Index of the open question' }, answer: { type: 'string', maxLength: 4000 } }, ['turn', 'answer']),
+    }),
+  },
+  '/api/interviews/{id}/finish': { post: op('Practice', 'Write the report again if it failed after the last answer', { params: [idParam()] }) },
+  '/api/lessons/{id}/assignment': {
+    get: op('Assignments', 'Task settings and your last 10 submissions', { params: [idParam()] }),
+    put: op('Assignments', 'Set type, starter code, tests and rubric (course owner or admin)', {
+      params: [idParam()],
+      body: jsonBody(
+        {
+          kind: { type: 'string', enum: ['ESSAY', 'CODE'] },
+          starterCode: { type: 'string', nullable: true },
+          tests: { type: 'array', maxItems: 20, items: { type: 'object', properties: { call: { type: 'string', example: 'sum([1, 2])' }, expected: { description: 'Any JSON value' } } } },
+          rubric: { type: 'array', minItems: 1, maxItems: 8, items: { type: 'object', properties: { name: { type: 'string' }, points: { type: 'integer', minimum: 1, maximum: 100 } } } },
+        },
+        ['kind', 'rubric'],
+      ),
+    }),
+  },
+  '/api/lessons/{id}/submissions': {
+    post: op('Assignments', 'Submit work for AI grading; 70 completes the lesson. Without AI it waits for the instructor', {
+      params: [idParam()],
+      body: jsonBody({ content: { type: 'string', maxLength: 12000 } }, ['content']),
+    }),
+  },
+  '/api/submissions': { get: op('Assignments', 'Submissions in your courses, ungraded first (instructor or admin)') },
+  '/api/submissions/{id}': {
+    patch: op('Assignments', 'Override the score and leave a note; notifies the learner', {
+      params: [idParam()],
+      body: jsonBody({ score: { type: 'integer', minimum: 0, maximum: 100 }, note: { type: 'string' } }, ['score']),
+    }),
+  },
+  '/api/ai/courses': {
+    post: op('AI', 'Outline a document into an unpublished course (instructor or admin)', { body: jsonBody({ text: { type: 'string', minLength: 300, maxLength: 40000 } }, ['text']) }),
+  },
+  '/api/lessons/{id}/rewrite': { post: op('AI', "Rewrite a lesson's text into teaching prose (course owner or admin)", { params: [idParam()] }) },
+  '/api/sections/{id}/quiz': { post: op('AI', 'Append an AI-written quiz lesson to a section (course owner or admin)', { params: [idParam()] }) },
+  '/api/auth/verify-email': { post: op('Auth', 'Confirm an email address with the token from the mail', { auth: false, body: jsonBody({ token: { type: 'string' } }, ['token']) }) },
+  '/api/auth/verify-email/resend': { post: op('Auth', 'Send the verification mail again (3 per 15 minutes)') },
+  '/api/ai/usage': { get: op('AI', 'Your AI tokens used today, the daily limit, and whether verifying your email would raise it') },
   '/api/ai/status': { get: op('AI', 'Whether an LLM is configured') },
   '/api/ai/chat/stream': {
     post: op('AI', 'Same as /api/ai/chat, streamed as server-sent events: conversation, tool, delta, done, error', {

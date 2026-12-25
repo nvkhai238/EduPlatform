@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Bot, ChevronDown, Layers, LayoutDashboard, LogOut, Menu, Sparkles, StickyNote, User, X } from "lucide-react";
+import { Bot, ChevronDown, Layers, LayoutDashboard, LogOut, Menu, MessagesSquare, Sparkles, StickyNote, Target, User, X } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { clearAuth, isStaff, useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
@@ -81,6 +81,8 @@ export default function Navbar() {
               {isAccountOpen && <div className="absolute right-0 top-full mt-2 w-52 rounded border border-paper-300 bg-card p-1.5 shadow-float" role="menu">
                 <Link to="/dashboard" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><LayoutDashboard className="h-4 w-4" /> {t("Bảng điều khiển", "Dashboard")}</Link>
                 <Link to="/profile" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><User className="h-4 w-4" /> {t("Hồ sơ & chứng chỉ", "Profile & certificates")}</Link>
+                <Link to="/practice" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><Target className="h-4 w-4" /> {t("Luyện chỗ hay sai", "Practice")}</Link>
+                <Link to="/interview" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><MessagesSquare className="h-4 w-4" /> {t("Phỏng vấn thử", "Mock interview")}</Link>
                 <Link to="/flashcards" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><Layers className="h-4 w-4" /> {t("Thẻ ghi nhớ", "Flashcards")}</Link>
                 <Link to="/notes" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><StickyNote className="h-4 w-4" /> {t("Ghi chú của tôi", "My notes")}</Link>
                 {staff && <Link to="/studio" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><Sparkles className="h-4 w-4" /> Studio</Link>}
@@ -107,6 +109,8 @@ export default function Navbar() {
           {isAuthenticated ? <>
             <p className="px-2.5 py-1 text-sm text-ink-500">{t("Đang đăng nhập:", "Signed in:")} <span className="font-medium text-ink-900">{userName}</span></p>
             <Link to="/profile" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Hồ sơ & chứng chỉ", "Profile & certificates")}</Link>
+            <Link to="/practice" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Luyện chỗ hay sai", "Practice")}</Link>
+            <Link to="/interview" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Phỏng vấn thử", "Mock interview")}</Link>
             <Link to="/flashcards" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Thẻ ghi nhớ", "Flashcards")}</Link>
             <Link to="/notes" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Ghi chú của tôi", "My notes")}</Link>
             <button type="button" className="rounded px-2.5 py-2 text-left text-sm font-medium text-danger-700 hover:bg-danger-100" onClick={handleLogout}>{t("Đăng xuất", "Sign out")}</button>

@@ -16,10 +16,13 @@ import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 import ContactPage from "./pages/ContactPage";
 import CertificatePage from "./pages/CertificatePage";
 import FlashcardsPage from "./pages/study/FlashcardsPage";
 import NotesPage from "./pages/study/NotesPage";
+import PracticePage from "./pages/practice/PracticePage";
+import InterviewPage from "./pages/interview/InterviewPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import ProfilePage from "./pages/dashboard/ProfilePage";
 import AIAssistantPage from "./pages/ai/AIAssistantPage";
@@ -27,6 +30,8 @@ import StudioLayout from "./pages/studio/StudioLayout";
 import StudioOverview from "./pages/studio/StudioOverview";
 import StudioCourses from "./pages/studio/StudioCourses";
 import CourseEditor from "./pages/studio/CourseEditor";
+import StudioAiCourse from "./pages/studio/StudioAiCourse";
+import StudioSubmissions from "./pages/studio/StudioSubmissions";
 import StudioArticles from "./pages/studio/StudioArticles";
 import ArticleEditor from "./pages/studio/ArticleEditor";
 import StudioUsers from "./pages/studio/StudioUsers";
@@ -69,6 +74,8 @@ function App() {
                     <Route path="profile" element={<ProfilePage />} />
                     <Route path="flashcards" element={<FlashcardsPage />} />
                     <Route path="notes" element={<NotesPage />} />
+                    <Route path="practice" element={<PracticePage />} />
+                    <Route path="interview/:id?" element={<InterviewPage />} />
                     <Route path="learn/:courseId/:lessonId?" element={<LessonPage />} />
                     <Route path="ai-assistant" element={<AIAssistantPage />} />
                     <Route path="payment/result" element={<PaymentResultPage />} />
@@ -79,6 +86,8 @@ function App() {
                       <Route index element={<StudioOverview />} />
                       <Route path="courses" element={<StudioCourses />} />
                       <Route path="courses/:id" element={<CourseEditor />} />
+                      <Route path="ai-course" element={<StudioAiCourse />} />
+                      <Route path="submissions" element={<StudioSubmissions />} />
                       <Route path="articles" element={<StudioArticles />} />
                       <Route path="articles/:id" element={<ArticleEditor />} />
                       <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
@@ -93,6 +102,7 @@ function App() {
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>

@@ -23,18 +23,20 @@ const COURSES = [
   }),
   require('./content/algorithms-course'),
   require('./content/git-course'),
+  require('./content/javascript-exercises-course'),
 ];
 const ARTICLES = [...catalogue.ARTICLES.filter((a) => a.status !== 'DRAFT'), ...require('./content/articles').toReversed()];
 
-const lessonData = ([title, duration, content, isFree, { video, quiz } = {}], position) => ({
+const lessonData = ([title, duration, content, isFree, { video, quiz, assignment } = {}], position) => ({
   title,
   duration,
   content,
   position,
   isFree: Boolean(isFree),
-  type: quiz ? 'QUIZ' : video ? 'VIDEO' : 'TEXT',
+  type: quiz ? 'QUIZ' : assignment ? 'ASSIGNMENT' : video ? 'VIDEO' : 'TEXT',
   description: content?.split('\n')[0].slice(0, 160),
   videoUrl: video && `/api/videos/stream/${video}`,
+  assignment: assignment && { create: assignment },
   quizQuestions: quiz && { create: quiz.map((q, i) => ({ ...q, position: i })) },
 });
 
@@ -48,6 +50,7 @@ async function findOrCreateOwner() {
       email,
       name: 'Ban biên tập EduPlatform',
       role: 'TEACHER',
+      emailVerifiedAt: new Date(),
       password: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10),
     },
   });

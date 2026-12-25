@@ -8,6 +8,12 @@ An online learning platform with a CMS for courses and articles, role-based acce
 - **Auth and roles**: JWT authentication, bcrypt passwords, optional Google sign-in and reCAPTCHA. Roles `STUDENT`, `TEACHER`, `ADMIN` are checked on every request against the database, so a demoted user loses access immediately. Teachers manage only their own content; admins manage everything and assign roles.
 - **Learning**: enrollment, lesson player (text, YouTube or uploaded video), multiple-choice quizzes graded on the server (70% passes and completes the lesson), lesson completion, course progress, learning streak, dashboard.
 - **Study tools**: under every lesson a private auto-saved note, a discussion (questions and replies, visible to whoever may view the lesson) and flashcards, written by hand or drafted by AI from the lesson text. Cards come back after 1, 3, 7, 16, 35 and 90 days (`backend/src/express/lib/srs.js`). Uploaded videos resume where the browser stopped.
+- **AI practice**:
+  - *Practice weak spots*: collects the quiz questions a learner got wrong and has the LLM write new ones on the same ideas from the lesson text. The answer key stays on the server until the set is graded; questions missed again come back in the next set.
+  - *Mock interview*: five questions for a topic and level (optionally from a pasted job description), one at a time. Every answer is scored, weak answers get follow-ups, and the report links the lessons to review.
+  - *Graded assignments*: essays and JavaScript exercises with a rubric. Learners run the tests in a Web Worker in their own browser (submitted code never runs on the server). The LLM marks each criterion, the API clamps and adds up the points, 70 passes and completes the lesson. Instructors see every submission and can override the score. If the LLM is down the work is saved and waits for the instructor.
+  - *Document to course*: an instructor pastes up to 40,000 characters; the LLM maps numbered parts of it to sections and lessons, rewrites each lesson and adds a quiz per section. The result stays unpublished until the instructor publishes it.
+- **Abuse protection**: AI tokens per account and day, a smaller quota until the email address is confirmed, one ceiling for the whole site, limits on sign-ups per IP and on password guesses. Learner text is passed to the LLM as data, and scores are checked against the rubric, so instructions hidden in a submission do not earn points.
 - **Motivation**: study calendar, streak (days in GMT+7) and badges on the dashboard; a certificate when a course reaches 100%, with a public page at `/certificates/<code>` that anyone can check and print.
 - **Community**: star ratings and reviews by enrolled learners, course announcements from the instructor, in-app notifications (polled every minute), saved courses.
 - **Account**: learners edit their name and bio and change their password.
@@ -176,7 +182,7 @@ Register a sandbox merchant at https://sandbox.vnpayment.vn/devreg/ and set `VNP
 
 ### Enabling mail
 
-Set `SMTP_HOST`, `SMTP_PORT` (465 for TLS, 587 for STARTTLS), `SMTP_USER` and `SMTP_PASSWORD` in `backend/.env`. The API then sends a welcome mail, password reset links and purchase receipts from `SMTP_USER`, and forwards the contact form to that mailbox. Links in mails use `CORS_ORIGIN` as the site address. Without these values the site works, but password reset and the contact form return `503`.
+Set `SMTP_HOST`, `SMTP_PORT` (465 for TLS, 587 for STARTTLS), `SMTP_USER` and `SMTP_PASSWORD` in `backend/.env`. The API then sends a welcome mail with a verification link (accounts keep a small AI quota until it is opened), password reset links and purchase receipts from `SMTP_USER`, and forwards the contact form to that mailbox. Links in mails use `CORS_ORIGIN` as the site address. Without these values the site works, but password reset and the contact form return `503`.
 
 On the Lightsail server only `SMTP_PASSWORD` is needed, in `~/eduplatform/.env`; `compose.lightsail.yaml` sets the rest. Keep the value in single quotes so Compose does not expand `$`.
 
@@ -208,15 +214,17 @@ Full interactive docs: `http://localhost:3000/api/docs`.
 
 | Area        | Endpoints |
 | ----------- | --------- |
-| Auth        | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `GET /api/auth/me` |
+| Auth        | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `POST /api/auth/verify-email`, `POST /api/auth/verify-email/resend`, `GET /api/auth/me` |
 | Contact     | `POST /api/contact` |
 | Courses     | `GET /api/courses?q=&level=&category=`, `GET /api/courses/:id`, `POST/PATCH/DELETE /api/courses/:id`, `GET /api/courses/teacher/me`, `GET /api/courses/categories` |
 | Curriculum  | `POST /api/courses/:id/sections`, `PATCH/DELETE /api/sections/:id`, `POST /api/sections/:id/lessons`, `PATCH/DELETE /api/lessons/:id`, `POST /api/videos/upload` |
 | Articles    | `GET /api/articles`, `GET /api/articles/mine`, `GET /api/articles/:idOrSlug`, `POST/PATCH/DELETE /api/articles/:id` |
 | Learning    | `POST /api/enrollments` (free courses; paid ones return 402), `GET /api/enrollments/my`, `POST /api/progress/lessons/:id`, `GET /api/courses/:id/progress`, `GET /api/dashboard`, `GET /api/lessons/:id/video-url` |
 | Quiz        | `GET/PUT /api/lessons/:id/quiz`, `POST /api/lessons/:id/quiz/attempts`, `POST /api/lessons/:id/quiz/draft` |
+| Practice    | `GET/POST /api/practice`, `POST /api/practice/:id/submit`, `GET/POST /api/interviews`, `GET/DELETE /api/interviews/:id`, `POST /api/interviews/:id/answers`, `POST /api/interviews/:id/finish` |
+| Assignments | `GET/PUT /api/lessons/:id/assignment`, `POST /api/lessons/:id/submissions`, `GET /api/submissions`, `PATCH /api/submissions/:id` |
 | Payments    | `GET /api/payments/config`, `POST /api/payments/checkout`, `GET /api/payments/vnpay/ipn`, `GET /api/payments/orders` (admin), `GET /api/payments/orders/:txnRef` |
-| AI          | `POST /api/ai/chat`, `POST /api/ai/chat/stream` (SSE), `GET/POST /api/ai/conversations`, `PATCH/DELETE /api/ai/conversations/:id`, `GET /api/ai/conversations/:id/messages`, `POST /api/ai/learning-path`, `POST /api/ai/recommend`, `POST /api/ai/search`, `GET /api/ai/insights`, `GET /api/ai/knowledge`, `POST /api/ai/knowledge/reindex` |
+| AI          | `POST /api/ai/chat`, `POST /api/ai/chat/stream` (SSE), `GET/POST /api/ai/conversations`, `PATCH/DELETE /api/ai/conversations/:id`, `GET /api/ai/conversations/:id/messages`, `POST /api/ai/learning-path`, `POST /api/ai/recommend`, `POST /api/ai/search`, `POST /api/ai/courses`, `POST /api/lessons/:id/rewrite`, `POST /api/sections/:id/quiz`, `GET /api/ai/insights`, `GET /api/ai/knowledge`, `POST /api/ai/knowledge/reindex` |
 | Admin       | `GET /api/users`, `PATCH /api/users/:id/role` |
 
 `GET/DELETE /api/ai/history` were removed in V2; conversations replace them.
@@ -227,7 +235,9 @@ Full interactive docs: `http://localhost:3000/api/docs`.
 - Background re-indexing is serialized per course inside one API process; with several instances use a job queue.
 - No refunds, coupons or invoices yet; one payment gateway (VNPay).
 - Uploaded videos are stored on local disk; links are signed and expire after 4 hours, but a link can be shared during that time. YouTube lessons are public to anyone with the link.
-- Each account may spend `AI_DAILY_TOKENS` LLM tokens per day (default 200000, reset at midnight GMT+7, stored in `ai_usage`), and AI messages and searches are limited to 30 per user per 15 minutes, counted in one API process. Embedding tokens are not counted. Total cost still grows with the number of accounts, so set a spending limit at the provider.
+- Each account may spend `AI_DAILY_TOKENS` LLM tokens per day (default 200000, reset at midnight GMT+7, stored in `ai_usage`; `AI_UNVERIFIED_DAILY_TOKENS` until the email is confirmed), all accounts together `AI_SITE_DAILY_TOKENS` (default 2000000), and AI requests are limited to 30 per user per 15 minutes, counted in one API process. Embedding tokens are not counted, so still set a spending limit at the provider.
+- AI scores can differ between two submissions of the same work and can be wrong; instructors have the last word. Test results in the browser are shown to the learner only and are not trusted by the API.
+- The nightly backup on the Lightsail server (`scripts/backup-db.sh`, 14 days in `~/backups`) stays on that server and does not include uploaded videos.
 - Mails are sent once with no retry, and a password reset does not sign out sessions that are already open (they expire after `JWT_EXPIRES_IN`).
 
 ## License

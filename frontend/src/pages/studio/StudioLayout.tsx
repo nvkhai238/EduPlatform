@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { BookOpen, Database, FileText, LayoutDashboard, Receipt, Users } from "lucide-react";
+import { BookOpen, ClipboardCheck, Database, FileText, LayoutDashboard, Receipt, Sparkles, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 
@@ -10,6 +10,8 @@ export default function StudioLayout() {
   const links = [
     { to: "/studio", label: t("Tổng quan", "Overview"), icon: LayoutDashboard, end: true },
     { to: "/studio/courses", label: t("Khóa học", "Courses"), icon: BookOpen },
+    { to: "/studio/ai-course", label: t("Tạo khóa học bằng AI", "Course from a document"), icon: Sparkles },
+    { to: "/studio/submissions", label: t("Bài nộp", "Submissions"), icon: ClipboardCheck },
     { to: "/studio/articles", label: t("Bài viết", "Articles"), icon: FileText },
     ...(isAdmin
       ? [

@@ -16,8 +16,8 @@ function isEmbeddingEnabled() {
 
 const MODEL = () => process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
-async function request(path, body, signal, { url = BASE_URL(), key = API_KEY() } = {}) {
-  const timeout = AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS || 60000));
+async function request(path, body, signal, { url = BASE_URL(), key = API_KEY(), timeoutMs = Number(process.env.LLM_TIMEOUT_MS || 60000) } = {}) {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch(`${url}${path}`, {
     method: 'POST',
     headers: {
@@ -48,8 +48,8 @@ const chatBody = ({ messages, tools, temperature }) => ({
 const estimateTokens = (...parts) => Math.ceil(JSON.stringify(parts).length / 3);
 
 /** Returns the assistant message ({ content, tool_calls }); onUsage gets the tokens spent. */
-async function chatCompletion({ messages, tools, temperature = 0.3, signal, onUsage = () => {} }) {
-  const data = await post('/chat/completions', chatBody({ messages, tools, temperature }), signal);
+async function chatCompletion({ messages, tools, temperature = 0.3, signal, timeoutMs, onUsage = () => {} }) {
+  const data = await post('/chat/completions', chatBody({ messages, tools, temperature }), signal, { timeoutMs });
   const message = data.choices?.[0]?.message || { content: '' };
   onUsage(data.usage?.total_tokens || estimateTokens(messages, tools, message));
   return message;

@@ -80,6 +80,7 @@ async function main() {
         role: u.role,
         bio: u.bio,
         password: await bcrypt.hash(u.password, 10),
+        emailVerifiedAt: new Date(),
       },
     });
   }

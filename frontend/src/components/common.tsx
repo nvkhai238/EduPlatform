@@ -74,6 +74,11 @@ export function CodeBlock({ code }: { code: string }) {
   );
 }
 
+/** Plain text with `code` in backticks, which AI comments and lessons often use. */
+export function InlineCode({ text }: { text: string }) {
+  return <>{text.split(/`([^`\n]+)`/).map((part, i) => (i % 2 ? <code key={i} className="rounded bg-paper-200 px-1 text-[0.9em]">{part}</code> : part))}</>;
+}
+
 /** Plain paragraphs plus ``` fenced code blocks. */
 export function Prose({ text }: { text: string }) {
   // With one capture group, split() puts code at the odd indexes.
@@ -89,7 +94,7 @@ export function Prose({ text }: { text: string }) {
             .filter((p) => p.trim())
             .map((paragraph, j) => (
               <p key={`${i}-${j}`} className="whitespace-pre-line">
-                {paragraph.trim()}
+                <InlineCode text={paragraph.trim()} />
               </p>
             ))
         ),

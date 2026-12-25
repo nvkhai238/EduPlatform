@@ -38,6 +38,9 @@ services:
       LLM_BASE_URL: https://api.deepseek.com
       LLM_MODEL: deepseek-flash
       AI_DAILY_TOKENS: ${AI_DAILY_TOKENS:-200000}
+      AI_UNVERIFIED_DAILY_TOKENS: ${AI_UNVERIFIED_DAILY_TOKENS:-20000}
+      AI_SITE_DAILY_TOKENS: ${AI_SITE_DAILY_TOKENS:-2000000}
+      SIGNUP_LIMIT: ${SIGNUP_LIMIT:-10}
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
       EMBEDDING_BASE_URL: https://openrouter.ai/api/v1
       EMBEDDING_MODEL: qwen/qwen3-embedding-8b
