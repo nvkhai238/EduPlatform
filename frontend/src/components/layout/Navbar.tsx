@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Bot, ChevronDown, LayoutDashboard, LogOut, Menu, Sparkles, User, X } from "lucide-react";
+import { Bot, ChevronDown, Layers, LayoutDashboard, LogOut, Menu, Sparkles, StickyNote, User, X } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { clearAuth, isStaff, useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import NotificationBell from "./NotificationBell";
 
 const NAV_LINKS = [
   { to: "/", vi: "Trang chủ", en: "Home" },
@@ -50,7 +51,7 @@ export default function Navbar() {
   const userName = user?.name || t("Tài khoản", "Account");
 
   return (
-    <nav aria-label={t("Điều hướng chính", "Main navigation")} className="sticky top-0 z-50 border-b-[5px] border-double border-paper-300 bg-paper-50">
+    <nav aria-label={t("Điều hướng chính", "Main navigation")} className="sticky top-0 z-50 border-b-[5px] print:hidden border-double border-paper-300 bg-paper-50">
       <div className="page-width flex min-h-[72px] items-center justify-between gap-3">
         <Link to="/" className="inline-flex shrink-0 items-center gap-2.5" aria-label={t("EduPlatform — Trang chủ", "EduPlatform — Home")}>
           <BrandLogo size="md" />
@@ -70,6 +71,7 @@ export default function Navbar() {
 
         <div className="hidden shrink-0 items-center gap-2 lg:flex">
           <LanguageSwitcher />
+          {isAuthenticated && <NotificationBell />}
           {isAuthenticated ? (
             <div ref={accountMenuRef} className="relative">
               <button type="button" className="inline-flex h-10 items-center gap-2 rounded border border-paper-300 bg-card px-3 text-sm font-medium text-ink-700 hover:bg-paper-50" onClick={() => setIsAccountOpen((prev) => !prev)} aria-expanded={isAccountOpen} aria-haspopup="menu">
@@ -78,7 +80,9 @@ export default function Navbar() {
               </button>
               {isAccountOpen && <div className="absolute right-0 top-full mt-2 w-52 rounded border border-paper-300 bg-card p-1.5 shadow-float" role="menu">
                 <Link to="/dashboard" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><LayoutDashboard className="h-4 w-4" /> {t("Bảng điều khiển", "Dashboard")}</Link>
-                <Link to="/profile" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><User className="h-4 w-4" /> {t("Hồ sơ & chứng nhận", "Profile & certificates")}</Link>
+                <Link to="/profile" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><User className="h-4 w-4" /> {t("Hồ sơ & chứng chỉ", "Profile & certificates")}</Link>
+                <Link to="/flashcards" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><Layers className="h-4 w-4" /> {t("Thẻ ghi nhớ", "Flashcards")}</Link>
+                <Link to="/notes" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><StickyNote className="h-4 w-4" /> {t("Ghi chú của tôi", "My notes")}</Link>
                 {staff && <Link to="/studio" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><Sparkles className="h-4 w-4" /> Studio</Link>}
                 <Link to="/ai-assistant" className="flex items-center gap-2 rounded px-3 py-2 text-sm text-ink-700 hover:bg-paper-100" onClick={() => setIsAccountOpen(false)} role="menuitem"><Bot className="h-4 w-4" /> {t("Gia sư AI", "AI Tutor")}</Link>
                 <button type="button" className="mt-1 flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-danger-700 hover:bg-danger-100" onClick={handleLogout} role="menuitem"><LogOut className="h-4 w-4" /> {t("Đăng xuất", "Sign out")}</button>
@@ -90,7 +94,7 @@ export default function Navbar() {
           </>}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 lg:hidden"><button type="button" className="rounded border border-paper-300 p-2 text-ink-700" onClick={() => setIsMenuOpen((prev) => !prev)} aria-label={isMenuOpen ? t("Đóng menu", "Close menu") : t("Mở menu", "Open menu")} aria-expanded={isMenuOpen}>
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">{isAuthenticated && <NotificationBell />}<button type="button" className="rounded border border-paper-300 p-2 text-ink-700" onClick={() => setIsMenuOpen((prev) => !prev)} aria-label={isMenuOpen ? t("Đóng menu", "Close menu") : t("Mở menu", "Open menu")} aria-expanded={isMenuOpen}>
           {isMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button></div>
       </div>
@@ -102,7 +106,9 @@ export default function Navbar() {
           <div className="flex items-center justify-between px-2.5 py-1"><span className="text-xs font-medium text-ink-500">{t("Ngôn ngữ", "Language")}</span><LanguageSwitcher /></div>
           {isAuthenticated ? <>
             <p className="px-2.5 py-1 text-sm text-ink-500">{t("Đang đăng nhập:", "Signed in:")} <span className="font-medium text-ink-900">{userName}</span></p>
-            <Link to="/profile" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Hồ sơ & chứng nhận", "Profile & certificates")}</Link>
+            <Link to="/profile" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Hồ sơ & chứng chỉ", "Profile & certificates")}</Link>
+            <Link to="/flashcards" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Thẻ ghi nhớ", "Flashcards")}</Link>
+            <Link to="/notes" className="rounded px-2.5 py-2 text-sm font-medium text-ink-700 hover:bg-paper-100" onClick={closeMobileMenu}>{t("Ghi chú của tôi", "My notes")}</Link>
             <button type="button" className="rounded px-2.5 py-2 text-left text-sm font-medium text-danger-700 hover:bg-danger-100" onClick={handleLogout}>{t("Đăng xuất", "Sign out")}</button>
           </> : <div className="flex gap-2"><Link to="/login" className="btn-secondary flex-1" onClick={closeMobileMenu}>{t("Đăng nhập", "Sign in")}</Link><Link to="/register" className="btn-primary flex-1" onClick={closeMobileMenu}>{t("Bắt đầu học", "Get started")}</Link></div>}
         </div>

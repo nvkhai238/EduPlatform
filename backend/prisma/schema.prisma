@@ -27,6 +27,14 @@ model User {
   quizAttempts    QuizAttempt[]
   orders          Order[]
   aiUsage         AiUsage[]
+  activityDays    ActivityDay[]
+  certificates    Certificate[]
+  reviews         Review[]
+  comments        Comment[]
+  notes           Note[]
+  flashcards      Flashcard[]
+  savedCourses    SavedCourse[]
+  notifications   Notification[]
 
   @@map("users")
 }
@@ -40,6 +48,139 @@ model AiUsage {
 
   @@id([userId, day])
   @@map("ai_usage")
+}
+
+/// Study actions per user per day (YYYY-MM-DD, GMT+7): finished lessons, quiz attempts, card reviews.
+model ActivityDay {
+  userId String
+  day    String
+  count  Int    @default(0)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("activity_days")
+}
+
+/// Issued once, when a course first reaches 100%. Outlives the course, so the title is copied.
+model Certificate {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  studentId   String
+  courseId    String?
+  courseTitle String
+  issuedAt    DateTime @default(now())
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, courseId])
+  @@map("certificates")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  courseId  String
+  studentId String
+  // 1 to 5, checked by the API.
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([courseId, updatedAt])
+  @@map("reviews")
+}
+
+/// Lesson discussion: questions (parentId null) and one level of replies.
+model Comment {
+  id        String    @id @default(uuid())
+  lessonId  String
+  userId    String
+  parentId  String?
+  content   String
+  createdAt DateTime  @default(now())
+  lesson    Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("Replies")
+
+  @@index([lessonId, createdAt])
+  @@index([parentId])
+  @@index([userId])
+  @@map("comments")
+}
+
+/// One private note per user and lesson.
+model Note {
+  userId    String
+  lessonId  String
+  content   String
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@index([lessonId])
+  @@map("notes")
+}
+
+/// Private spaced-repetition card. box is the Leitner box, see lib/srs.js.
+model Flashcard {
+  id        String   @id @default(uuid())
+  userId    String
+  lessonId  String?
+  front     String
+  back      String
+  box       Int      @default(0)
+  dueAt     DateTime @default(now())
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson    Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  @@index([userId, dueAt])
+  @@index([lessonId])
+  @@map("flashcards")
+}
+
+model SavedCourse {
+  userId    String
+  courseId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+  @@index([courseId])
+  @@map("saved_courses")
+}
+
+model Announcement {
+  id        String   @id @default(uuid())
+  courseId  String
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, createdAt])
+  @@map("announcements")
+}
+
+/// In-app notification. The UI builds the text from type and data, so it follows the chosen language.
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String
+  data      Json
+  link      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
 }
 
 model Category {
@@ -68,6 +209,11 @@ model Course {
   enrollments Enrollment[]
   sections    Section[]
   orders      Order[]
+
+  certificates  Certificate[]
+  reviews       Review[]
+  announcements Announcement[]
+  savedBy       SavedCourse[]
 
   // Catalog listing filters on isPublished and sorts by createdAt.
   @@index([isPublished, createdAt])
@@ -107,6 +253,9 @@ model Lesson {
   progress      Progress[]
   quizQuestions QuizQuestion[]
   quizAttempts  QuizAttempt[]
+  comments      Comment[]
+  notes         Note[]
+  flashcards    Flashcard[]
 
   @@index([sectionId, position])
   @@map("lessons")

@@ -3,6 +3,9 @@ function httpError(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+/** Forwards a rejected async handler to the error handler (Express 4 does not). */
+const asyncHandler = (fn) => (req, res, next) => fn(req, res).catch(next);
+
 function notFoundHandler(_req, res) {
   res.status(404).json({ message: 'Route not found' });
 }
@@ -29,6 +32,7 @@ function errorHandler(err, _req, res, _next) {
 
 module.exports = {
   httpError,
+  asyncHandler,
   notFoundHandler,
   errorHandler,
 };

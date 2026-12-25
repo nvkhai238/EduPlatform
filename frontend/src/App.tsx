@@ -17,6 +17,9 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import ContactPage from "./pages/ContactPage";
+import CertificatePage from "./pages/CertificatePage";
+import FlashcardsPage from "./pages/study/FlashcardsPage";
+import NotesPage from "./pages/study/NotesPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import ProfilePage from "./pages/dashboard/ProfilePage";
 import AIAssistantPage from "./pages/ai/AIAssistantPage";
@@ -59,10 +62,13 @@ function App() {
                   <Route path="articles" element={<ArticlesPage />} />
                   <Route path="articles/:slug" element={<ArticleDetailPage />} />
                   <Route path="contact" element={<ContactPage />} />
+                  <Route path="certificates/:code" element={<CertificatePage />} />
 
                   <Route element={<ProtectedRoute />}>
                     <Route path="dashboard" element={<DashboardPage />} />
                     <Route path="profile" element={<ProfilePage />} />
+                    <Route path="flashcards" element={<FlashcardsPage />} />
+                    <Route path="notes" element={<NotesPage />} />
                     <Route path="learn/:courseId/:lessonId?" element={<LessonPage />} />
                     <Route path="ai-assistant" element={<AIAssistantPage />} />
                     <Route path="payment/result" element={<PaymentResultPage />} />

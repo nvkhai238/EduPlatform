@@ -10,6 +10,8 @@ const { videosRouter } = require('./videos.routes');
 const { lessonsRouter } = require('./lessons.routes');
 const { paymentsRouter } = require('./payments.routes');
 const { contactRouter } = require('./contact.routes');
+const { communityRouter } = require('./community.routes');
+const { studyRouter } = require('./study.routes');
 
 const apiRouter = Router();
 
@@ -25,6 +27,9 @@ apiRouter.use('/videos', videosRouter);
 apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/contact', contactRouter);
 apiRouter.use(lessonsRouter);
+// Before curriculumRouter, which only lets staff past /lessons and /sections.
+apiRouter.use(communityRouter);
+apiRouter.use(studyRouter);
 apiRouter.use(curriculumRouter);
 
 module.exports = { apiRouter };

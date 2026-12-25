@@ -8,7 +8,7 @@ import { ErrorBox, Loading, PageHeader } from "@/components/common";
 import { formatDate } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 
-type AdminUser = User & { _count: { enrollments: number; teachingCourses: number; articles: number } };
+type AdminUser = User & { _count: { enrollments: number; teachingCourses: number; articles: number }; aiUsage: { tokens: number }[] };
 
 export default function StudioUsers() {
   const { t } = useLanguage();
@@ -33,7 +33,7 @@ export default function StudioUsers() {
       ) : error ? (
         <ErrorBox message={apiError(error, t("Không thể tải dữ liệu. Vui lòng thử lại.", "Could not load data. Please try again."))} />
       ) : (
-        <StudioTable title={t("Người dùng và vai trò", "Users and roles")} columns={[t("Người dùng", "User"), t("Ngày tham gia", "Joined"), t("Hoạt động", "Activity"), t("Vai trò", "Role")]}>
+        <StudioTable title={t("Người dùng và vai trò", "Users and roles")} columns={[t("Người dùng", "User"), t("Ngày tham gia", "Joined"), t("Hoạt động", "Activity"), t("Token AI hôm nay", "AI tokens today"), t("Vai trò", "Role")]}>
           {data?.map((u) => (
             <tr key={u.id}>
               <td className="px-4 py-3">
@@ -44,6 +44,7 @@ export default function StudioUsers() {
               <td className="px-4 py-3 text-ink-500">
                 {u._count.enrollments} {t("lượt đăng ký", "enrollments")}, {u._count.teachingCourses} {t("khóa học", "courses")}, {u._count.articles} {t("bài viết", "articles")}
               </td>
+              <td className="px-4 py-3 tabular-nums text-ink-500">{(u.aiUsage[0]?.tokens || 0).toLocaleString("vi-VN")}</td>
               <td className="px-4 py-3">
                 <label htmlFor={`role-${u.id}`} className="sr-only">
                   {t("Vai trò của", "Role of")} {u.name}

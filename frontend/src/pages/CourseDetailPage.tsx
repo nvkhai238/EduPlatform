@@ -7,6 +7,9 @@ import { useAuth } from "@/lib/auth";
 import type { CourseDetail } from "@/lib/types";
 import { EmptyState, ErrorBox, LevelBadge, Loading, ProgressBar } from "@/components/common";
 import { formatPrice } from "@/lib/format";
+import Announcements from "@/components/course/Announcements";
+import Reviews from "@/components/course/Reviews";
+import SaveButton from "@/components/course/SaveButton";
 import { useLanguage } from "@/lib/i18n";
 
 function roman(number: number) {
@@ -109,6 +112,11 @@ export default function CourseDetailPage() {
         {course.description && <p className="mx-auto mt-5 max-w-prose text-ink-600">{course.description}</p>}
       </header>
       <section className="order-3 min-w-0 lg:col-start-1 lg:row-start-2">
+        {access.enrolled && (
+          <div className="mb-10 empty:hidden">
+            <Announcements courseId={course.id} />
+          </div>
+        )}
         <h2 className="font-display text-3xl">{t("Giáo trình khóa học", "Course curriculum")}</h2>
         <div className="mt-5 space-y-4">
           {course.sections.map((section, si) => (
@@ -155,6 +163,7 @@ export default function CourseDetailPage() {
             </EmptyState>
           )}
         </div>
+        <Reviews courseId={course.id} canReview={access.enrolled && user?.id !== course.teacherId} />
       </section>
 
       <aside className="order-2 space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -208,6 +217,7 @@ export default function CourseDetailPage() {
               {t("Chỉnh sửa trong Studio", "Edit in Studio")}
             </Link>
           )}
+          <SaveButton courseId={course.id} title={course.title} className="btn-secondary w-full" />
           {user && (
             <Link to={`/ai-assistant?courseId=${course.id}`} className="btn-secondary w-full gap-2">
               <Bot className="h-4 w-4" />

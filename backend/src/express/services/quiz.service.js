@@ -3,9 +3,9 @@ const { prisma } = require('../lib/prisma');
 const { lessonAccess } = require('../lib/access');
 const { gradeQuiz, clozeToMultipleChoice } = require('../lib/quiz');
 const { clozeQuestions } = require('../lib/text');
-const { chatCompletion, isLlmEnabled } = require('../lib/llm');
-const { recordAiTokens } = require('../middlewares/ai-quota.middleware');
 const { httpError } = require('../middlewares/error.middleware');
+const { achievementsService } = require('./achievements.service');
+const { draftJson } = require('./ai-draft.service');
 const { knowledgeService } = require('./knowledge.service');
 const { progressService } = require('./progress.service');
 
@@ -31,32 +31,15 @@ async function requireAccess(user, lessonId, { manage = false } = {}) {
   return access;
 }
 
-/** LLM draft as strict JSON; null when the model is unavailable or returns something unusable. */
 async function llmDraft(userId, title, passages, count) {
-  if (!isLlmEnabled()) return null;
-  try {
-    const reply = await chatCompletion({
-      temperature: 0.2,
-      onUsage: (tokens) => recordAiTokens(userId, tokens),
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You write multiple-choice quizzes for an online course. Reply with JSON only: {"questions":[{"prompt":"...","options":["..."],"correctIndex":0,"explanation":"..."}]}. 4 options each, exactly one correct, grounded only in the given material, same language as the material.',
-        },
-        {
-          role: 'user',
-          content: `Lesson: ${title}\nWrite ${count} questions.\n\nMaterial:\n${passages.map((p) => p.content).join('\n\n')}`,
-        },
-      ],
-    });
-    const json = String(reply.content || '').replace(/^```(json)?|```$/g, '').trim();
-    const parsed = draftSchema.parse(JSON.parse(json));
-    return parsed.questions.filter((q) => q.correctIndex < q.options.length).slice(0, count);
-  } catch (error) {
-    console.warn('LLM quiz draft failed, using offline draft:', error.message);
-    return null;
-  }
+  const draft = await draftJson({
+    userId,
+    schema: draftSchema,
+    system:
+      'You write multiple-choice quizzes for an online course. Reply with JSON only: {"questions":[{"prompt":"...","options":["..."],"correctIndex":0,"explanation":"..."}]}. 4 options each, exactly one correct, grounded only in the given material, same language as the material.',
+    user: `Lesson: ${title}\nWrite ${count} questions.\n\nMaterial:\n${passages.map((p) => p.content).join('\n\n')}`,
+  });
+  return draft && draft.questions.filter((q) => q.correctIndex < q.options.length).slice(0, count);
 }
 
 const quizService = {
@@ -113,6 +96,8 @@ const quizService = {
     // Free-lesson visitors who are not enrolled get a score but no course progress.
     if (result.passed && access.enrolled) {
       progress = (await progressService.setLessonCompletion(user.userId, lessonId, true)).progress;
+    } else {
+      await achievementsService.recordActivity(user.userId);
     }
     return { ...result, progress };
   },

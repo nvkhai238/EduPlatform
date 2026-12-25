@@ -1,13 +1,33 @@
 module.exports = [
   {
     category: 'Study Skills',
+    title: 'Ghi chú, thẻ ghi nhớ, hỏi đáp và chứng chỉ trên EduPlatform',
+    excerpt: 'Cách dùng các công cụ dưới mỗi bài học, và cách nhận, chia sẻ chứng chỉ khi học xong.',
+    content: `Dưới mỗi bài học có ba thẻ công cụ: Ghi chú, Hỏi đáp và Thẻ ghi nhớ. Bạn dùng được chúng ở mọi bài mình có quyền xem.
+
+Ghi chú: gõ vào ô Ghi chú, nội dung tự lưu sau khoảng một giây. Mỗi bài học có một ghi chú và chỉ bạn xem được. Xem lại tất cả ở mục "Ghi chú của tôi" trong menu tài khoản. Xóa hết chữ trong ô là xóa ghi chú.
+
+Hỏi đáp: đặt câu hỏi về đúng bài đang học để giảng viên và học viên khác trả lời. Giảng viên của khóa nhận được thông báo khi có câu hỏi mới, còn bạn nhận được thông báo khi có người trả lời. Câu hỏi hiển thị với mọi người xem được bài học, vì vậy đừng ghi thông tin riêng tư. Bạn xóa được câu hỏi của mình, khi đó các câu trả lời bên dưới cũng bị xóa.
+
+Thẻ ghi nhớ: mỗi thẻ có câu hỏi ở mặt trước và đáp án ở mặt sau. Bạn tự viết thẻ, hoặc bấm "AI tạo thẻ từ bài học" để AI soạn tối đa 6 thẻ từ nội dung bài. Việc này tính vào hạn mức AI trong ngày. AI có thể soạn sai, hãy đọc lại và xóa thẻ không đúng.
+
+Cách ôn: mở mục Thẻ ghi nhớ, tự trả lời trước rồi mới xem đáp án. Chọn "Nhớ" thì thẻ quay lại sau 1 ngày, rồi 3, 7, 16, 35 và 90 ngày. Chọn "Quá dễ" thì bỏ qua một mức. Chọn "Chưa nhớ" thì thẻ quay lại sau 10 phút và bắt đầu lại từ đầu. Ôn thẻ cũng được tính vào chuỗi ngày học.
+
+Chứng chỉ: khi hoàn thành 100% khóa học, bạn nhận chứng chỉ ở trang Hồ sơ. Mỗi chứng chỉ có mã và liên kết công khai để nhà tuyển dụng hoặc người khác kiểm tra mà không cần tài khoản. Trang này hiện tên của bạn, tên khóa học, giảng viên và ngày cấp, không hiện email. Tên trên chứng chỉ là tên hiển thị trong hồ sơ, sửa ở mục Thông tin cá nhân. Để có bản PDF, bấm "In hoặc lưu PDF". Đây là chứng chỉ hoàn thành do EduPlatform cấp, không phải văn bằng của cơ sở giáo dục.
+
+Đánh giá khóa học: sau khi đăng ký khóa học, bạn chấm từ 1 đến 5 sao và viết nhận xét ở cuối trang khóa học. Mỗi người có một đánh giá cho mỗi khóa và sửa được bất cứ lúc nào.
+
+Lưu khóa học: bấm "Lưu lại" ở trang khóa học để xem sau. Danh sách đã lưu nằm ở Bảng điều khiển.`,
+  },
+  {
+    category: 'Study Skills',
     title: 'Hướng dẫn sử dụng EduPlatform',
     excerpt: 'Đăng ký khóa học, theo dõi tiến độ, làm bài kiểm tra, hỏi Gia sư AI và lấy lại mật khẩu.',
     content: `Bài viết này trả lời những câu hỏi thường gặp khi bắt đầu học trên EduPlatform.
 
 Đăng ký khóa học: mở trang Khóa học, chọn khóa phù hợp và bấm đăng ký. Khóa miễn phí vào học ngay. Khóa có phí cần thanh toán trước, và bạn được vào học ngay khi hệ thống nhận xác nhận từ cổng thanh toán. Một số bài được mở miễn phí để bạn xem thử trước khi đăng ký.
 
-Theo dõi tiến độ: ở cuối mỗi bài, bấm "Đánh dấu hoàn thành". Phần trăm tiến độ tính theo số bài đã hoàn thành trên tổng số bài của khóa. Khi đạt 100%, khóa học xuất hiện trong mục "Khóa học đã hoàn thành" ở trang Hồ sơ. Bảng điều khiển hiển thị các khóa đang học và chuỗi ngày học liên tục.
+Theo dõi tiến độ: ở cuối mỗi bài, bấm "Đánh dấu hoàn thành". Phần trăm tiến độ tính theo số bài đã hoàn thành trên tổng số bài của khóa. Khi đạt 100%, bạn nhận chứng chỉ của khóa học ở trang Hồ sơ. Bảng điều khiển hiển thị các khóa đang học và chuỗi ngày học liên tục.
 
 Bài kiểm tra: bạn cần đúng từ 70% số câu để đạt. Bài kiểm tra tự được đánh dấu hoàn thành khi bạn đạt, không có nút hoàn thành riêng. Nếu chưa đạt, hãy đọc phần giải thích của từng câu, xem lại bài học rồi làm lại, không giới hạn số lần.
 

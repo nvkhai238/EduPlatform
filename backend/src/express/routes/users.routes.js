@@ -1,9 +1,12 @@
 const { Router } = require('express');
 const { UserRole } = require('@prisma/client');
 const { requireAuth, requireRoles } = require('../middlewares/auth.middleware');
+const { asyncHandler } = require('../middlewares/error.middleware');
+const { rateLimit } = require('../middlewares/rate-limit.middleware');
 const { validateBody } = require('../middlewares/validation.middleware');
+const { authService } = require('../services/auth.service');
 const { usersService } = require('../services/users.service');
-const { roleSchema } = require('../validation/schemas');
+const { changePasswordSchema, profileSchema, roleSchema } = require('../validation/schemas');
 
 const usersRouter = Router();
 
@@ -17,6 +20,24 @@ usersRouter.get('/', requireRoles(UserRole.ADMIN), async (_req, res, next) => {
     return next(error);
   }
 });
+
+usersRouter.patch('/me', validateBody(profileSchema), asyncHandler(async (req, res) => {
+  res.json(await usersService.updateProfile(req.user.userId, req.body));
+}));
+
+usersRouter.post(
+  '/me/password',
+  // Stops guessing the current password from a stolen session.
+  rateLimit({ max: 10, key: (req) => req.user.userId }),
+  validateBody(changePasswordSchema),
+  asyncHandler(async (req, res) => {
+    const { currentPassword, password } = req.body;
+    if (!(await authService.changePassword(req.user.userId, currentPassword, password))) {
+      return res.status(400).json({ message: 'Current password is incorrect' });
+    }
+    return res.status(204).end();
+  }),
+);
 
 usersRouter.patch(
   '/:id/role',

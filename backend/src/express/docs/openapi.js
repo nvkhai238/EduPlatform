@@ -25,6 +25,8 @@ const openApiDocument = {
     { name: 'Quiz' },
     { name: 'Payments' },
     { name: 'Contact' },
+    { name: 'Community' },
+    { name: 'Study' },
   ],
   components: {
     securitySchemes: {
@@ -700,6 +702,69 @@ Object.assign(openApiDocument.paths, {
       body: jsonBody({ role: { type: 'string', enum: ['STUDENT', 'TEACHER', 'ADMIN'] } }, ['role']),
     }),
   },
+  '/api/users/me': {
+    patch: op('Users', 'Update your own name and bio', { body: jsonBody({ name: { type: 'string' }, bio: { type: 'string' } }, ['name', 'bio']) }),
+  },
+  '/api/users/me/password': {
+    post: op('Users', 'Change your own password', {
+      body: jsonBody({ currentPassword: { type: 'string' }, password: { type: 'string', minLength: 6 } }, ['currentPassword', 'password']),
+    }),
+  },
+  '/api/courses/{id}/reviews': { get: op('Community', 'Average rating and latest reviews', { auth: false, params: [idParam()] }) },
+  '/api/courses/{id}/reviews/mine': {
+    put: op('Community', 'Create or change your review (enrolled learners)', {
+      params: [idParam()],
+      body: jsonBody({ rating: { type: 'integer', minimum: 1, maximum: 5 }, comment: { type: 'string' } }, ['rating']),
+    }),
+  },
+  '/api/reviews/{id}': { delete: op('Community', 'Delete a review (its author or admin)', { params: [idParam()] }) },
+  '/api/lessons/{id}/comments': {
+    get: op('Community', 'Lesson questions with replies (whoever may view the lesson)', { params: [idParam()] }),
+    post: op('Community', 'Ask a question, or reply with parentId; notifies the instructor or the asker', {
+      params: [idParam()],
+      body: jsonBody({ content: { type: 'string' }, parentId: { type: 'string' } }, ['content']),
+    }),
+  },
+  '/api/comments/{id}': { delete: op('Community', 'Delete a comment and its replies (author, course owner or admin)', { params: [idParam()] }) },
+  '/api/courses/{id}/announcements': {
+    get: op('Community', 'Course announcements (enrolled learners, course owner, admin)', { params: [idParam()] }),
+    post: op('Community', 'Announce to every enrolled learner (course owner or admin)', {
+      params: [idParam()],
+      body: jsonBody({ title: { type: 'string' }, content: { type: 'string' } }, ['title', 'content']),
+    }),
+  },
+  '/api/announcements/{id}': { delete: op('Community', 'Delete an announcement and its notifications', { params: [idParam()] }) },
+  '/api/notifications': { get: op('Community', 'Latest 30 notifications and the unread count') },
+  '/api/notifications/read': { post: op('Community', 'Mark all notifications as read') },
+  '/api/certificates': { get: op('Community', 'Your certificates') },
+  '/api/certificates/{code}': { get: op('Community', 'Verify a certificate by its code', { auth: false, params: [idParam('code')] }) },
+  '/api/notes': { get: op('Study', 'All your lesson notes') },
+  '/api/lessons/{id}/note': {
+    get: op('Study', 'Your note on a lesson', { params: [idParam()] }),
+    put: op('Study', 'Save your note; empty content deletes it', { params: [idParam()], body: jsonBody({ content: { type: 'string' } }, ['content']) }),
+  },
+  '/api/flashcards': {
+    get: op('Study', 'Your flashcards, soonest due first'),
+    post: op('Study', 'Create a flashcard', {
+      body: jsonBody({ front: { type: 'string' }, back: { type: 'string' }, lessonId: { type: 'string' } }, ['front', 'back']),
+    }),
+  },
+  '/api/flashcards/{id}': { delete: op('Study', 'Delete a flashcard', { params: [idParam()] }) },
+  '/api/flashcards/{id}/review': {
+    post: op('Study', 'Grade a review; schedules the next one', {
+      params: [idParam()],
+      body: jsonBody({ grade: { type: 'string', enum: ['again', 'good', 'easy'] } }, ['grade']),
+    }),
+  },
+  '/api/lessons/{id}/flashcards/draft': {
+    post: op('Study', 'Add AI-written flashcards from the lesson to your deck (counts towards the AI quota)', { params: [idParam()] }),
+  },
+  '/api/saved-courses': { get: op('Study', 'Courses you saved for later') },
+  '/api/saved-courses/{courseId}': {
+    put: op('Study', 'Save a course', { params: [idParam('courseId')] }),
+    delete: op('Study', 'Remove a saved course', { params: [idParam('courseId')] }),
+  },
+  '/api/ai/usage': { get: op('AI', 'Your AI tokens used today and the daily limit') },
   '/api/ai/status': { get: op('AI', 'Whether an LLM is configured') },
   '/api/ai/chat/stream': {
     post: op('AI', 'Same as /api/ai/chat, streamed as server-sent events: conversation, tool, delta, done, error', {

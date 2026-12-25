@@ -6,6 +6,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const bcrypt = require('bcrypt');
+const { localDay } = require('../src/express/lib/day');
 const { prisma } = require('../src/express/lib/prisma');
 const { knowledgeService } = require('../src/express/services/knowledge.service');
 const { progressService } = require('../src/express/services/progress.service');
@@ -236,6 +237,8 @@ async function main() {
           updatedAt: at,
         },
       });
+      const key = { userId: studentId, day: localDay(at) };
+      await prisma.activityDay.upsert({ where: { userId_day: key }, create: { ...key, count: 1 }, update: { count: { increment: 1 } } });
     }
     await progressService.recomputeCourseProgress(studentId, courseId);
   }

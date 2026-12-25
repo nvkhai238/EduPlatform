@@ -30,6 +30,13 @@ const QUIZ_JSON = JSON.stringify({
   ],
 });
 
+const CARDS_JSON = JSON.stringify({
+  cards: [
+    { front: 'Fake LLM card: what does a primary key do?', back: 'It identifies each row.' },
+    { front: 'Fake LLM card: what does JOIN do?', back: 'It combines rows from two tables.' },
+  ],
+});
+
 /** Decides the assistant turn from the conversation, the way a tool-using model would. */
 function reply(body) {
   const messages = body.messages || [];
@@ -38,6 +45,7 @@ function reply(body) {
   const system = String(messages[0]?.content || '');
 
   if (system.includes('multiple-choice quizzes')) return { content: QUIZ_JSON };
+  if (system.includes('flashcards for spaced repetition')) return { content: CARDS_JSON };
   if (body.tools?.length && last.role === 'user') {
     return {
       content: '',

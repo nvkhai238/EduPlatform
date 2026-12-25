@@ -35,7 +35,7 @@ test("a teacher edits the quiz; a student fails, retries and passes, completing 
   await q3.getByLabel("After every render").check();
   await q4.getByLabel("setItems([...items, item])").check();
   await page.getByRole("button", { name: "Submit" }).click();
-  await expect(page.getByRole("status")).toContainText("You need 70% to pass");
+  await expect(page.getByRole("status").filter({ hasText: "Score:" })).toContainText("You need 70% to pass");
 
   await page.getByRole("button", { name: "Try again" }).click();
   await q1.getByLabel("The current value and a setter function").check();
@@ -43,7 +43,7 @@ test("a teacher edits the quiz; a student fails, retries and passes, completing 
   await q3.getByLabel("After the initial render").check();
   await q4.getByLabel("setItems([...items, item])").check();
   await page.getByRole("button", { name: "Submit" }).click();
-  await expect(page.getByRole("status")).toContainText("Passed. Lesson completed.");
+  await expect(page.getByRole("status").filter({ hasText: "Score:" })).toContainText("Passed. Lesson completed.");
 
   // The outline marks the quiz lesson as done.
   await expect(page.getByRole("link", { name: QUIZ }).locator("svg")).toHaveClass(/text-olive-700/);

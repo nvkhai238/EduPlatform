@@ -139,6 +139,45 @@ const roleSchema = z.object({
   role: z.nativeEnum(UserRole),
 });
 
+const profileSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  bio: z.string().trim().max(500).transform((value) => value || null),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  password: z.string().min(6).max(128),
+});
+
+const reviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(2000).optional().transform((value) => value || null),
+});
+
+const commentSchema = z.object({
+  content: z.string().trim().min(1).max(4000),
+  parentId: z.string().trim().min(1).optional(),
+});
+
+const announcementSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  content: z.string().trim().min(1).max(4000),
+});
+
+const noteSchema = z.object({
+  content: z.string().max(20000),
+});
+
+const flashcardSchema = z.object({
+  front: z.string().trim().min(1).max(500),
+  back: z.string().trim().min(1).max(1000),
+  lessonId: z.string().trim().min(1).optional(),
+});
+
+const cardReviewSchema = z.object({
+  grade: z.enum(['again', 'good', 'easy']),
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
@@ -162,4 +201,12 @@ module.exports = {
   enrollSchema,
   progressSchema,
   roleSchema,
+  profileSchema,
+  changePasswordSchema,
+  reviewSchema,
+  commentSchema,
+  announcementSchema,
+  noteSchema,
+  flashcardSchema,
+  cardReviewSchema,
 };

@@ -148,6 +148,14 @@ const authService = {
     return this.buildAuthResponse(user);
   },
 
+  /** False when the current password is wrong. */
+  async changePassword(userId, currentPassword, password) {
+    const user = await usersService.findById(userId);
+    if (!(await bcrypt.compare(currentPassword, user.password))) return false;
+    await usersService.updatePassword(userId, await bcrypt.hash(password, 10));
+    return true;
+  },
+
   /** Says nothing about whether the account exists; the link goes to the mailbox only. */
   async requestPasswordReset(email) {
     const user = await usersService.findByEmail(email);

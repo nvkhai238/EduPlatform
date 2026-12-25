@@ -15,7 +15,7 @@ export default function Layout() {
       </a>
       <Navbar />
       <main id="main-content" tabIndex={-1} className={`min-w-0 flex-1 ${pathname.startsWith("/studio") ? "" : "page-width pb-14 pt-7 md:pt-10"}`}><Outlet /></main>
-      {!workspace && <Footer />}
+      {!workspace && <div className="print:hidden"><Footer /></div>}
     </div>
   );
 }

@@ -1,8 +1,8 @@
 const { Router } = require('express');
 const { UserRole } = require('@prisma/client');
 const { requireAuth, requireRoles } = require('../middlewares/auth.middleware');
-const { requireAiQuota } = require('../middlewares/ai-quota.middleware');
-const { rateLimit } = require('../middlewares/rate-limit.middleware');
+const { aiLimit, aiUsage, requireAiQuota } = require('../middlewares/ai-quota.middleware');
+const { asyncHandler } = require('../middlewares/error.middleware');
 const { validateBody } = require('../middlewares/validation.middleware');
 const { aiService } = require('../services/ai.service');
 const { knowledgeService } = require('../services/knowledge.service');
@@ -18,10 +18,11 @@ const aiRouter = Router();
 
 aiRouter.use(requireAuth);
 
-// Every call here is billed by the LLM or embedding provider: 30 per user per 15 minutes.
-const aiLimit = rateLimit({ max: 30, key: (req) => req.user.userId });
-
 aiRouter.get('/status', (_req, res) => res.json(aiService.status()));
+
+aiRouter.get('/usage', asyncHandler(async (req, res) => {
+  res.json(await aiUsage(req.user.userId));
+}));
 
 aiRouter.get('/conversations', async (req, res, next) => {
   try {

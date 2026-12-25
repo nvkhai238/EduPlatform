@@ -230,6 +230,7 @@ export default function TutorChat({ conversationId, onConversationChange, course
       );
       setAnnouncement(t("Gia sư AI đã trả lời.", "The AI Tutor has replied."));
       await refresh(id);
+      queryClient.invalidateQueries({ queryKey: ["ai-usage"] });
     } catch (err) {
       if (controller.signal.aborted) {
         // shortcut: the server saves the partial answer after it sees the disconnect; a short wait

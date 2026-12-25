@@ -31,6 +31,7 @@ export interface CourseCard {
   teacher: { id: string; name: string };
   category: Category | null;
   _count: { sections: number; enrollments: number };
+  rating: Rating;
 }
 
 export interface Lesson {
@@ -55,7 +56,7 @@ export interface Section {
   lessons: Lesson[];
 }
 
-export interface CourseDetail extends Omit<CourseCard, "_count" | "teacher"> {
+export interface CourseDetail extends Omit<CourseCard, "_count" | "teacher" | "rating"> {
   teacherId: string;
   categoryId: string | null;
   teacher: { id: string; name: string; bio: string | null; avatar: string | null };
@@ -119,6 +120,9 @@ export interface Dashboard {
     streakDays: number;
     enrolled: number;
     completedCourses: number;
+    activity: { day: string; count: number }[];
+    badges: Badge[];
+    dueCards: number;
   };
   teaching?: {
     courses: ClassInsight[];
@@ -215,4 +219,81 @@ export interface Order {
   courseId: string;
   course: { id: string; title: string };
   student: { id: string; name: string; email: string };
+}
+
+export interface Rating {
+  average: number | null;
+  count: number;
+}
+
+export interface Review {
+  id: string;
+  rating: number;
+  comment: string | null;
+  updatedAt: string;
+  student: { id: string; name: string };
+}
+
+export interface LessonComment {
+  id: string;
+  content: string;
+  createdAt: string;
+  author: { id: string; name: string; isTeacher: boolean };
+  canDelete: boolean;
+}
+
+export interface LessonQuestion extends LessonComment {
+  replies: LessonComment[];
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface Certificate {
+  code: string;
+  courseId: string | null;
+  courseTitle: string;
+  issuedAt: string;
+}
+
+export interface LessonRef {
+  id: string;
+  title: string;
+  courseId: string;
+  courseTitle: string;
+}
+
+export interface Note {
+  content: string;
+  updatedAt: string;
+  lesson: LessonRef;
+}
+
+export interface Flashcard {
+  id: string;
+  front: string;
+  back: string;
+  box: number;
+  dueAt: string;
+  lesson: LessonRef | null;
+}
+
+export interface Badge {
+  id: string;
+  value: number;
+  target: number;
+  earned: boolean;
+}
+
+export interface AppNotification {
+  id: string;
+  type: "REVIEW" | "QUESTION" | "REPLY" | "ANNOUNCEMENT" | "CERTIFICATE";
+  data: Partial<Record<"name" | "course" | "lesson" | "excerpt" | "title", string>> & { rating?: number };
+  link: string;
+  readAt: string | null;
+  createdAt: string;
 }

@@ -122,7 +122,7 @@ function percent(done, total) {
   return total ? Math.round((done / total) * 1000) / 10 : 0;
 }
 
-/** Consecutive days (ending today or yesterday) with at least one completed lesson. */
+/** Consecutive days (ending today or yesterday) with some study activity. */
 function streakDays(dates, now = new Date()) {
   const days = new Set(dates.map((d) => new Date(d).toISOString().slice(0, 10)));
   const cursor = new Date(now);

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, ChevronDown, ChevronUp, Eye, FileText, ListChecks, Pencil, PlayCircle, Plus, Trash2 } from "lucide-react";
 import QuizEditor from "./QuizEditor";
+import Announcements from "@/components/course/Announcements";
 import api, { apiError } from "@/lib/api";
 import type { Category, CourseDetail, Lesson, LessonType, Level, Section } from "@/lib/types";
 import { ErrorBox, Loading, PageHeader, inputClass, labelClass } from "@/components/common";
@@ -428,6 +429,7 @@ export default function CourseEditor() {
           </form>
         </section>
       )}
+      {!isNew && <Announcements courseId={id!} canManage />}
     </div>
   );
 }
