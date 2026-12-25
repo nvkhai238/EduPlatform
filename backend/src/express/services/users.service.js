@@ -37,6 +37,10 @@ const usersService = {
     });
   },
 
+  updatePassword(id, password) {
+    return prisma.user.update({ where: { id }, data: { password }, select: { id: true } });
+  },
+
   updateRole(id, role) {
     return prisma.user.update({ where: { id }, data: { role }, select: publicUserSelect });
   },

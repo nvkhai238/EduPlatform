@@ -6,7 +6,7 @@ import { useLanguage } from "@/lib/i18n";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 interface AuthShellProps {
-  mode: "login" | "register";
+  mode?: "login" | "register";
   eyebrow: string;
   title: string;
   subtitle: string;

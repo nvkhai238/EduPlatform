@@ -26,6 +26,13 @@ services:
       DATABASE_URL: postgresql://eduplatform:${POSTGRES_PASSWORD:?}@postgres:5432/eduplatform
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       CORS_ORIGIN: ${CORS_ORIGIN:-https://eduplatform.io.vn}
+      # Caddy sets X-Forwarded-For; rate limits and VNPay need the real client IP.
+      TRUST_PROXY: "true"
+      # Mail stays off until SMTP_PASSWORD (the support@ mailbox password) is set in .env.
+      SMTP_HOST: mail.eduplatform.io.vn
+      SMTP_PORT: 465
+      SMTP_USER: support@eduplatform.io.vn
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     command: ["sh", "-c", "npm run db:migrate && exec node src/server.js"]
     volumes:
       - uploads:/app/uploads

@@ -159,6 +159,12 @@ For another provider set `LLM_BASE_URL` too (for example `https://api.groq.com/o
 
 Register a sandbox merchant at https://sandbox.vnpayment.vn/devreg/ and set `VNPAY_TMN_CODE` and `VNPAY_HASH_SECRET` in `backend/.env` (see `.env.example`). Register `<public API URL>/api/payments/vnpay/ipn` as the IPN URL. VNPay must reach that URL, so on a laptop expose the API with a tunnel such as ngrok; without the IPN, orders stay PENDING. Prices are whole VND.
 
+### Enabling mail
+
+Set `SMTP_HOST`, `SMTP_PORT` (465 for TLS, 587 for STARTTLS), `SMTP_USER` and `SMTP_PASSWORD` in `backend/.env`. The API then sends a welcome mail, password reset links and purchase receipts from `SMTP_USER`, and forwards the contact form to that mailbox. Links in mails use `CORS_ORIGIN` as the site address. Without these values the site works, but password reset and the contact form return `503`.
+
+On the Lightsail server only `SMTP_PASSWORD` is needed, in `~/eduplatform/.env`; `compose.lightsail.yaml` sets the rest. Keep the value in single quotes so Compose does not expand `$`.
+
 ### Upgrading an existing database
 
 The V2 migrations keep existing data: chat history moves into one "Hội thoại trước đây" conversation per user and stored 1536-d vectors are kept. Run Studio > AI knowledge > Rebuild index once afterwards so search text gets diacritic folding. The Docker image for PostgreSQL is now `pgvector/pgvector:pg15` (same data directory format as `postgres:15`). Back up the database before migrating.
@@ -187,7 +193,8 @@ Full interactive docs: `http://localhost:3000/api/docs`.
 
 | Area        | Endpoints |
 | ----------- | --------- |
-| Auth        | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `GET /api/auth/me` |
+| Auth        | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `GET /api/auth/me` |
+| Contact     | `POST /api/contact` |
 | Courses     | `GET /api/courses?q=&level=&category=`, `GET /api/courses/:id`, `POST/PATCH/DELETE /api/courses/:id`, `GET /api/courses/teacher/me`, `GET /api/courses/categories` |
 | Curriculum  | `POST /api/courses/:id/sections`, `PATCH/DELETE /api/sections/:id`, `POST /api/sections/:id/lessons`, `PATCH/DELETE /api/lessons/:id`, `POST /api/videos/upload` |
 | Articles    | `GET /api/articles`, `GET /api/articles/mine`, `GET /api/articles/:idOrSlug`, `POST/PATCH/DELETE /api/articles/:id` |
@@ -206,6 +213,7 @@ Full interactive docs: `http://localhost:3000/api/docs`.
 - No refunds, coupons or invoices yet; one payment gateway (VNPay).
 - Uploaded videos are stored on local disk; links are signed and expire after 4 hours, but a link can be shared during that time. YouTube lessons are public to anyone with the link.
 - No per-user limit on AI messages yet, so LLM cost is unbounded.
+- Mails are sent once with no retry, and a password reset does not sign out sessions that are already open (they expire after `JWT_EXPIRES_IN`).
 
 ## License
 

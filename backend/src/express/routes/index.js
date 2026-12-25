@@ -9,6 +9,7 @@ const { progressRouter, dashboardRouter } = require('./progress.routes');
 const { videosRouter } = require('./videos.routes');
 const { lessonsRouter } = require('./lessons.routes');
 const { paymentsRouter } = require('./payments.routes');
+const { contactRouter } = require('./contact.routes');
 
 const apiRouter = Router();
 
@@ -22,6 +23,7 @@ apiRouter.use('/progress', progressRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/videos', videosRouter);
 apiRouter.use('/payments', paymentsRouter);
+apiRouter.use('/contact', contactRouter);
 apiRouter.use(lessonsRouter);
 apiRouter.use(curriculumRouter);
 

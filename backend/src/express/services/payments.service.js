@@ -4,6 +4,7 @@ const { prisma } = require('../lib/prisma');
 const { buildPaymentUrl, verify, isVnpayEnabled } = require('../lib/vnpay');
 const { httpError } = require('../middlewares/error.middleware');
 const { enrollmentsService } = require('./enrollments.service');
+const { mailService } = require('./mail.service');
 
 const orderSelect = {
   id: true,
@@ -77,13 +78,16 @@ const paymentsService = {
   async handleIpn(query) {
     if (!verify(query)) return IPN.invalidSignature;
 
-    const order = await prisma.order.findUnique({ where: { txnRef: String(query.vnp_TxnRef || '') } });
+    const order = await prisma.order.findUnique({
+      where: { txnRef: String(query.vnp_TxnRef || '') },
+      include: { student: { select: { email: true } }, course: { select: { title: true } } },
+    });
     if (!order) return IPN.notFound;
     if (Number(query.vnp_Amount) !== order.amount * 100) return IPN.invalidAmount;
     if (order.status !== OrderStatus.PENDING) return IPN.alreadyConfirmed;
 
     const success = query.vnp_ResponseCode === '00' && query.vnp_TransactionStatus === '00';
-    await prisma.$transaction(async (tx) => {
+    const paidNow = await prisma.$transaction(async (tx) => {
       // The status guard makes concurrent IPN deliveries settle the order once.
       const { count } = await tx.order.updateMany({
         where: { id: order.id, status: OrderStatus.PENDING },
@@ -94,13 +98,22 @@ const paymentsService = {
           raw: query,
         },
       });
-      if (!count || !success) return;
+      if (!count || !success) return false;
       await tx.enrollment.upsert({
         where: { studentId_courseId: { studentId: order.studentId, courseId: order.courseId } },
         create: { studentId: order.studentId, courseId: order.courseId },
         update: { status: EnrollmentStatus.ACTIVE },
       });
+      return true;
     });
+    if (paidNow) {
+      mailService.sendPurchaseReceipt(order.student.email, {
+        txnRef: order.txnRef,
+        amount: order.amount,
+        courseId: order.courseId,
+        courseTitle: order.course.title,
+      });
+    }
     return IPN.ok;
   },
 

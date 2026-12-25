@@ -2,11 +2,15 @@ const { Router } = require('express');
 const { authService } = require('../services/auth.service');
 const { requireAuth } = require('../middlewares/auth.middleware');
 const { usersService } = require('../services/users.service');
+const { mailService } = require('../services/mail.service');
+const { rateLimit } = require('../middlewares/rate-limit.middleware');
 const { validateBody } = require('../middlewares/validation.middleware');
 const {
+  forgotPasswordSchema,
   googleAuthSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
 } = require('../validation/schemas');
 
 const authRouter = Router();
@@ -81,6 +85,35 @@ authRouter.post(
     }
   },
 );
+
+authRouter.post(
+  '/forgot-password',
+  rateLimit({ max: 10 }),
+  validateBody(forgotPasswordSchema),
+  // Per address too, so nobody can flood one mailbox from many IPs.
+  rateLimit({ max: 3, key: (req) => req.body.email }),
+  async (req, res, next) => {
+    if (!mailService.isEnabled()) return res.status(503).json({ message: 'Email is not configured' });
+    try {
+      await authService.requestPasswordReset(req.body.email);
+      return res.status(204).end();
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+authRouter.post('/reset-password', validateBody(resetPasswordSchema), async (req, res, next) => {
+  try {
+    await authService.resetPassword(req.body.token, req.body.password);
+    return res.status(204).end();
+  } catch (error) {
+    if (error instanceof Error && error.message === 'INVALID_RESET_TOKEN') {
+      return res.status(400).json({ message: 'Reset link is invalid or has expired' });
+    }
+    return next(error);
+  }
+});
 
 authRouter.get('/me', requireAuth, async (req, res, next) => {
   try {

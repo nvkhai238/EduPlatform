@@ -14,6 +14,9 @@ import ArticlesPage from "./pages/articles/ArticlesPage";
 import ArticleDetailPage from "./pages/articles/ArticleDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
+import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import ContactPage from "./pages/ContactPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import ProfilePage from "./pages/dashboard/ProfilePage";
 import AIAssistantPage from "./pages/ai/AIAssistantPage";
@@ -55,6 +58,7 @@ function App() {
                   <Route path="courses/:id" element={<CourseDetailPage />} />
                   <Route path="articles" element={<ArticlesPage />} />
                   <Route path="articles/:slug" element={<ArticleDetailPage />} />
+                  <Route path="contact" element={<ContactPage />} />
 
                   <Route element={<ProtectedRoute />}>
                     <Route path="dashboard" element={<DashboardPage />} />
@@ -81,6 +85,8 @@ function App() {
                 </Route>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>

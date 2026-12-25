@@ -23,6 +23,21 @@ const googleAuthSchema = z.object({
   token: z.string().min(1),
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(6).max(128),
+});
+
+const contactSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().toLowerCase().email(),
+  message: z.string().trim().min(1).max(4000),
+});
+
 const aiChatSchema = z.object({
   message: z.string().trim().min(1).max(4000),
   courseId: z.string().trim().min(1).optional(),
@@ -128,6 +143,9 @@ module.exports = {
   registerSchema,
   loginSchema,
   googleAuthSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  contactSchema,
   aiChatSchema,
   conversationSchema,
   quizSchema,

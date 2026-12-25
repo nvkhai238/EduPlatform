@@ -3,20 +3,28 @@ const { OAuth2Client } = require('google-auth-library');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { usersService } = require('./users.service');
+const { mailService } = require('./mail.service');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-function signToken(user) {
+function jwtSecret() {
   const secret = process.env.JWT_SECRET;
 
   if (!secret) {
     throw new Error('JWT_SECRET is not configured');
   }
 
+  return secret;
+}
+
+// Signing with the current password hash makes a reset link single use: it dies once the password changes.
+const resetSecret = (user) => `${jwtSecret()}:${user.password}`;
+
+function signToken(user) {
   const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
   return jwt.sign(
     { sub: user.id, email: user.email, role: user.role },
-    secret,
+    jwtSecret(),
     {
       expiresIn,
     },
@@ -103,6 +111,7 @@ const authService = {
       ...data,
       password: hashedPassword,
     });
+    mailService.sendWelcome(user.email);
 
     return this.buildAuthResponse(user);
   },
@@ -133,9 +142,31 @@ const authService = {
         password: await bcrypt.hash(Math.random().toString(36).slice(-8), 10),
         role: UserRole.STUDENT,
       });
+      mailService.sendWelcome(user.email);
     }
 
     return this.buildAuthResponse(user);
+  },
+
+  /** Says nothing about whether the account exists; the link goes to the mailbox only. */
+  async requestPasswordReset(email) {
+    const user = await usersService.findByEmail(email);
+    if (!user) return;
+    const token = jwt.sign({ sub: user.id }, resetSecret(user), { expiresIn: '30m' });
+    mailService.sendPasswordReset(user.email, token);
+  },
+
+  async resetPassword(token, password) {
+    const id = jwt.decode(token)?.sub;
+    const user = typeof id === 'string' ? await usersService.findById(id) : null;
+    if (!user) throw new Error('INVALID_RESET_TOKEN');
+
+    try {
+      jwt.verify(token, resetSecret(user));
+    } catch {
+      throw new Error('INVALID_RESET_TOKEN');
+    }
+    await usersService.updatePassword(user.id, await bcrypt.hash(password, 10));
   },
 
   // Captcha is enforced only when RECAPTCHA_SECRET_KEY is configured (skipped in local dev).

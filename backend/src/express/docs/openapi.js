@@ -24,6 +24,7 @@ const openApiDocument = {
     { name: 'Progress' },
     { name: 'Quiz' },
     { name: 'Payments' },
+    { name: 'Contact' },
   ],
   components: {
     securitySchemes: {
@@ -54,6 +55,28 @@ const openApiDocument = {
             enum: ['STUDENT', 'TEACHER'],
           },
           recaptchaToken: { type: 'string', description: 'Required only when RECAPTCHA_SECRET_KEY is set' },
+        },
+      },
+      ForgotPasswordRequest: {
+        type: 'object',
+        required: ['email'],
+        properties: { email: { type: 'string', format: 'email' } },
+      },
+      ResetPasswordRequest: {
+        type: 'object',
+        required: ['token', 'password'],
+        properties: {
+          token: { type: 'string', description: 'Token from the emailed link' },
+          password: { type: 'string', minLength: 6, maxLength: 128 },
+        },
+      },
+      ContactRequest: {
+        type: 'object',
+        required: ['name', 'email', 'message'],
+        properties: {
+          name: { type: 'string', maxLength: 100 },
+          email: { type: 'string', format: 'email' },
+          message: { type: 'string', maxLength: 4000 },
         },
       },
       GoogleAuthRequest: {
@@ -229,6 +252,51 @@ const openApiDocument = {
               },
             },
           },
+        },
+      },
+    },
+    '/api/auth/forgot-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Email a password reset link',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/ForgotPasswordRequest' } } },
+        },
+        responses: {
+          204: { description: 'Accepted, whether or not the account exists' },
+          429: { description: 'Too many requests' },
+          503: { description: 'Email is not configured' },
+        },
+      },
+    },
+    '/api/auth/reset-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Set a new password with an emailed token',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/ResetPasswordRequest' } } },
+        },
+        responses: {
+          204: { description: 'Password changed' },
+          400: { description: 'Invalid, used or expired link' },
+        },
+      },
+    },
+    '/api/contact': {
+      post: {
+        tags: ['Contact'],
+        summary: 'Send a message to the support mailbox',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/ContactRequest' } } },
+        },
+        responses: {
+          204: { description: 'Sent' },
+          429: { description: 'Too many requests' },
+          502: { description: 'The mail server refused the message' },
+          503: { description: 'Email is not configured' },
         },
       },
     },
