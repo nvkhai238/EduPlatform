@@ -2,6 +2,9 @@
 node_modules/
 */node_modules/
 
+# SSH keys
+*.pem
+
 # Environment variables
 .env
 .env.local
@@ -196,3 +199,7 @@ rag-service/.venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# Mail credentials
+passwordMail/
+*recovery-codes*

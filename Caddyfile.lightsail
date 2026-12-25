@@ -1,0 +1,17 @@
+eduplatform.io.vn {
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:3000
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+www.eduplatform.io.vn, app.eduplatform.io.vn {
+	redir https://eduplatform.io.vn{uri} permanent
+}
