@@ -1,3 +1,4 @@
+process.env.LLM_ORDER = 'primary';
 // API tests for the V2 features against a real database. Each run creates its own users and course
 // and deletes them afterwards, so it never touches seeded data.
 process.env.LLM_API_KEY = '';

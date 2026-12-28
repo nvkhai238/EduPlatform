@@ -176,6 +176,22 @@ EMBEDDING_MODEL=text-embedding-3-small
 
 For another provider set `LLM_BASE_URL` too (for example `http://localhost:11434/v1` for Ollama). When the chat provider has no embeddings API (DeepSeek, Groq), set `EMBEDDING_API_KEY` and `EMBEDDING_BASE_URL` to one that does, for example `https://openrouter.ai/api/v1` with `EMBEDDING_MODEL=qwen/qwen3-embedding-8b`, or set `EMBEDDING_MODEL=none` for full-text search only. The model must accept `dimensions: 1536`. After enabling embeddings, open Studio > AI knowledge > Rebuild index (or `POST /api/ai/knowledge/reindex`) so existing content gets vectors. The vector column is `vector(1536)`; a model with another size needs a migration and a reindex.
 
+### Chat fallback
+
+Set `LLM_ORDER=kimi,primary,backup,groq` in `backend/.env` for local Node or in the Compose project environment for Docker. Remove a name to disable that destination. Restart the backend after changes. Requests can include chat history, course material and tool results, so only enable trusted destinations. Embeddings stay on their own provider.
+
+| Slot | Key | Endpoint and model | Refill setting |
+| --- | --- | --- | --- |
+| primary | LLM_API_KEY | LLM_BASE_URL and LLM_MODEL | LLM_REFILL |
+| backup | LLM_BACKUP_KEY | LLM_BACKUP_BASE_URL and LLM_BACKUP_MODEL | LLM_BACKUP_REFILL |
+| kimi | LLM_BACKUP_KEY_KIMI | LLM_KIMI_BASE_URL and LLM_KIMI_MODEL (Responses API, one complete reply) | LLM_KIMI_REFILL |
+| groq | GROQ_API_KEY | Groq OpenAI endpoint and LLM_GROQ_MODEL | LLM_GROQ_REFILL |
+
+Missing keys and incomplete backup settings are skipped. Use the issuing provider's URL. Set refill to `manual` for prepaid credit, `monthly` for a reset on the first day of each month at 00:00 UTC, or `unknown` to retry after one hour. On a balance error, manual slots stay paused until a backend restart. After topping up or replacing a key, restart the backend. No credentials are deleted automatically.
+
+Studio → AI knowledge shows priority and alerts for administrators, refreshed every minute. Status comes from request failures in each backend process and resets on restart. A rate limit pauses a slot for one minute and access errors or an unknown model (404) for five minutes. A request one slot rejects (400, 413, 422) goes to the next slot without a pause. The client never switches mid-answer after text has reached the user.
+
+
 ### Enabling VNPay
 
 Register a sandbox merchant at https://sandbox.vnpayment.vn/devreg/ and set `VNPAY_TMN_CODE` and `VNPAY_HASH_SECRET` in `backend/.env` (see `.env.example`). Register `<public API URL>/api/payments/vnpay/ipn` as the IPN URL. VNPay must reach that URL, so on a laptop expose the API with a tunnel such as ngrok; without the IPN, orders stay PENDING. Prices are whole VND.

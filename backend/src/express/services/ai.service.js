@@ -2,7 +2,7 @@
 // with a deterministic offline mode when no LLM key is configured.
 const { EnrollmentStatus, UserRole } = require('@prisma/client');
 const { prisma } = require('../lib/prisma');
-const { chatCompletion, chatCompletionStream, isLlmEnabled } = require('../lib/llm');
+const { chatCompletion, chatCompletionStream, providerStatus, isLlmEnabled } = require('../lib/llm');
 const { recordAiTokens } = require('../middlewares/ai-quota.middleware');
 const { lessonAccess } = require('../lib/access');
 const { httpError } = require('../middlewares/error.middleware');
@@ -627,7 +627,8 @@ const aiService = {
   },
 
   status() {
-    return { llm: isLlmEnabled(), model: isLlmEnabled() ? process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini' : null };
+    const active = providerStatus().find(p => p.state === 'ready');
+    return { llm: Boolean(active), model: active?.model || null };
   },
 };
 

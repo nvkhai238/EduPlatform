@@ -57,6 +57,7 @@ export default defineConfig({
         ...backendEnv,
         PORT: "3100",
         E2E_RESET_DB: "true",
+        LLM_ORDER: "primary",
         LLM_API_KEY: "e2e-fake-key",
         LLM_BASE_URL: "http://localhost:4010/v1",
         LLM_MODEL: "fake-model",
@@ -69,7 +70,7 @@ export default defineConfig({
       command: "node scripts/start-backend.js",
       url: "http://localhost:3101/health",
       timeout: 120_000,
-      env: { ...backendEnv, PORT: "3101", LLM_API_KEY: "", OPENAI_API_KEY: "" },
+      env: { ...backendEnv, PORT: "3101", LLM_ORDER: "primary", LLM_API_KEY: "", OPENAI_API_KEY: "" },
       reuseExistingServer: false,
     },
     {

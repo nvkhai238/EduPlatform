@@ -1,3 +1,4 @@
+const { providerStatus } = require('../lib/llm');
 const { Router } = require('express');
 const { UserRole } = require('@prisma/client');
 const { requireAuth, requireRoles } = require('../middlewares/auth.middleware');
@@ -146,7 +147,7 @@ aiRouter.get(
 
 aiRouter.get('/knowledge', requireRoles(UserRole.ADMIN), async (_req, res, next) => {
   try {
-    return res.json({ ...(await knowledgeService.stats()), ...aiService.status() });
+    return res.json({ ...(await knowledgeService.stats()), ...aiService.status(), providers: providerStatus() });
   } catch (error) {
     return next(error);
   }

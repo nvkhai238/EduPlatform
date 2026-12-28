@@ -1,3 +1,4 @@
+process.env.LLM_ORDER = 'primary';
 // Reviews, discussion, announcements, notes, flashcards, certificates and profile, against a real database.
 process.env.LLM_API_KEY = '';
 process.env.OPENAI_API_KEY = '';
