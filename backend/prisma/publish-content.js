@@ -21,6 +21,10 @@ const COURSES = [
     sections.at(-1)[1].push([quiz.title, 8, null, false, { quiz: quiz.questions }]);
     return { ...c, sections };
   }),
+  require('./content/docker-course'),
+  require('./content/web-security-course'),
+  require('./content/typescript-course'),
+  require('./content/llm-apps-course'),
   require('./content/algorithms-course'),
   require('./content/git-course'),
   require('./content/javascript-exercises-course'),
