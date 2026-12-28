@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CheckCircle2, Play, XCircle } from "lucide-react";
 import api, { aiError, apiError } from "@/lib/api";
+import { getUser } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import { runTests, type TestResult } from "@/lib/run-tests";
 import type { Assignment, Submission } from "@/lib/types";
 import { EmptyState, ErrorBox, Loading, inputClass, labelClass } from "@/components/common";
 import SubmissionResult from "@/components/SubmissionResult";
 import { formatDate } from "@/lib/format";
+
+const CodeEditor = lazy(() => import("@/components/CodeEditor"));
 
 type Data = { assignment: Assignment | null; submissions: Submission[]; passScore: number };
 
@@ -17,13 +20,29 @@ function Work({ data, lessonId, courseId }: { data: Data & { assignment: Assignm
   const queryClient = useQueryClient();
   const { assignment, submissions, passScore } = data;
   const code = assignment.kind === "CODE";
-  const [content, setContent] = useState(submissions[0]?.content ?? assignment.starterCode ?? "");
+  // Unsent work stays in this browser, so leaving or reloading the page does not lose it.
+  const draftKey = `draft-${getUser()?.id}-${lessonId}`;
+  const [content, setContent] = useState(() => localStorage.getItem(draftKey) ?? submissions[0]?.content ?? assignment.starterCode ?? "");
   const [results, setResults] = useState<TestResult[] | null>(null);
+
+  const edit = (value: string) => {
+    setContent(value);
+    setResults(null);
+    try {
+      // Clearing the field drops the draft, so the next visit starts from the last submission or the starter code.
+      if (value.trim()) localStorage.setItem(draftKey, value);
+      else localStorage.removeItem(draftKey);
+    } catch {
+      // Storage is full: the work is still on screen and can be submitted.
+    }
+  };
 
   const run = useMutation({ mutationFn: () => runTests(content, assignment.tests), onSuccess: setResults });
   const submit = useMutation({
     mutationFn: async () => (await api.post<{ submission: Submission }>(`/lessons/${lessonId}/submissions`, { content })).data.submission,
     onSuccess: (submission) => {
+      // Keep the draft if it was edited while the AI was grading.
+      if (localStorage.getItem(draftKey)?.trim() === submission.content) localStorage.removeItem(draftKey);
       queryClient.setQueryData<Data>(["assignment", lessonId], (d) => d && { ...d, submissions: [submission, ...d.submissions] });
       queryClient.invalidateQueries({ queryKey: ["progress", courseId] });
       for (const key of ["dashboard", "ai-usage"]) queryClient.invalidateQueries({ queryKey: [key] });
@@ -48,21 +67,22 @@ function Work({ data, lessonId, courseId }: { data: Data & { assignment: Assignm
           submit.mutate();
         }}
       >
-        <label htmlFor="work" className={labelClass}>{code ? t("Mã JavaScript của bạn", "Your JavaScript") : t("Bài làm của bạn", "Your answer")}</label>
-        <textarea
-          id="work"
-          required
-          rows={code ? 14 : 10}
-          maxLength={12000}
-          value={content}
-          spellCheck={!code}
-          autoCapitalize={code ? "off" : undefined}
-          onChange={(e) => {
-            setContent(e.target.value);
-            setResults(null);
-          }}
-          className={`${inputClass} ${code ? "overflow-x-auto whitespace-pre font-mono text-sm leading-relaxed" : ""}`}
-        />
+        {code ? (
+          <Suspense fallback={<Loading />}>
+            <CodeEditor
+              label={t("Mã JavaScript của bạn", "Your JavaScript")}
+              value={content}
+              maxLength={12000}
+              minHeight="22rem"
+              onChange={edit}
+            />
+          </Suspense>
+        ) : (
+          <div>
+            <label htmlFor="work" className={labelClass}>{t("Bài làm của bạn", "Your answer")}</label>
+            <textarea id="work" required rows={10} maxLength={12000} value={content} onChange={(e) => edit(e.target.value)} className={inputClass} />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           {code && assignment.tests.length > 0 && (
             <button type="button" className="btn-secondary" disabled={run.isPending || !content.trim()} onClick={() => run.mutate()}>
@@ -105,7 +125,7 @@ function Work({ data, lessonId, courseId }: { data: Data & { assignment: Assignm
               <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm tabular-nums">
                 <span>{formatDate(s.createdAt)}</span>
                 <span>{s.score === null ? t("Chờ chấm", "Waiting") : `${s.score}/100`}</span>
-                <button type="button" className="btn-ghost !p-1" onClick={() => setContent(s.content)}>{t("Mở lại bài này", "Load this version")}</button>
+                <button type="button" className="btn-ghost !p-1" onClick={() => edit(s.content)}>{t("Mở lại bài này", "Load this version")}</button>
               </li>
             ))}
           </ul>

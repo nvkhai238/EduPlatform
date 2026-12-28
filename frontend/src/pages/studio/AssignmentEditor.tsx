@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
@@ -6,6 +6,8 @@ import api, { apiError } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { Assignment } from "@/lib/types";
 import { ErrorBox, Loading, inputClass, labelClass } from "@/components/common";
+
+const CodeEditor = lazy(() => import("@/components/CodeEditor"));
 
 const parses = (text: string) => {
   try {
@@ -66,10 +68,9 @@ function EditorForm({ lessonId, lessonTitle, initial, onDone }: { lessonId: stri
 
       {kind === "CODE" && (
         <>
-          <div>
-            <label htmlFor={`${lessonId}-starter`} className={labelClass}>{t("Mã khởi đầu cho học viên", "Starter code")}</label>
-            <textarea id={`${lessonId}-starter`} rows={6} maxLength={10000} spellCheck={false} value={starterCode} onChange={(e) => setStarterCode(e.target.value)} className={`${inputClass} font-mono text-sm`} />
-          </div>
+          <Suspense fallback={<Loading />}>
+            <CodeEditor label={t("Mã khởi đầu cho học viên", "Starter code")} value={starterCode} onChange={setStarterCode} maxLength={10000} minHeight="10rem" />
+          </Suspense>
           <fieldset className="space-y-2">
             <legend className={labelClass}>{t("Ca kiểm thử (học viên tự chạy trong trình duyệt)", "Tests (learners run them in their browser)")}</legend>
             {tests.map((x, i) => (

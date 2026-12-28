@@ -81,8 +81,36 @@ test("code assignment: instructor sets it up, learner tests and submits, instruc
   await signIn(page, student);
   await page.goto(`/learn/${id}/${lesson.id}`);
   const editor = page.getByLabel("Your JavaScript");
-  await expect(editor).toHaveValue(/function sum/);
+  await expect(editor).toContainText("function sum");
   await expect(page.getByRole("button", { name: "Mark as complete" })).toHaveCount(0);
+
+  // Tab indents instead of leaving the editor, Enter keeps the indent, and broken code is reported, not changed.
+  await editor.fill("");
+  await editor.press("Tab");
+  await editor.pressSequentially("let a=1");
+  await editor.press("Enter");
+  await editor.pressSequentially("let b=2");
+  await expect(editor.locator(".cm-line")).toHaveText(["  let a=1", "  let b=2"], { useInnerText: true });
+  await page.getByRole("button", { name: "Format code" }).click();
+  await expect(editor.locator(".cm-line")).toHaveText(["let a = 1;", "let b = 2;", ""]);
+  await editor.fill("let = = 1");
+  await editor.press("Shift+Alt+F");
+  await expect(page.getByText("Could not format. Check for syntax errors.")).toBeVisible();
+  await expect(editor).toContainText("let = = 1");
+  // Esc then Tab leaves the editor, so keyboard users are not trapped. The first Esc closes code suggestions.
+  await editor.press("Escape");
+  await editor.press("Escape");
+  await editor.press("Tab");
+  await expect(editor).not.toBeFocused();
+
+  // Unsent code survives opening another lesson and reloading the page.
+  await editor.fill("const draft = 1;");
+  await page.getByRole("link", { name: /^Previous lesson/ }).click();
+  await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+  await page.goBack();
+  await expect(editor).toContainText("const draft = 1;");
+  await page.reload();
+  await expect(editor).toContainText("const draft = 1;");
 
   // An endless loop is stopped instead of freezing the page.
   await editor.fill("function sum(list) { while (true) {} }");
@@ -98,6 +126,9 @@ test("code assignment: instructor sets it up, learner tests and submits, instruc
   await expect(page.getByText("2 of 2 tests passed")).toBeVisible();
   await page.getByRole("button", { name: "Submit for AI grading" }).click();
   await expect(page.getByText("Fake LLM: well done.")).toBeVisible();
+  await page.getByText("Earlier submissions (1)").click();
+  await page.getByRole("button", { name: "Load this version" }).click();
+  await expect(editor).toContainText("while (true)");
   const progress = await (await request.get(`${API}/courses/${id}/progress`, { headers: bearer(student) })).json();
   expect(progress.completedLessonIds).toContain(lesson.id);
 
@@ -111,6 +142,7 @@ test("code assignment: instructor sets it up, learner tests and submits, instruc
 
   await page.reload();
   await expect(page.getByText("Nice use of reduce.")).toBeVisible();
+  await expect(editor).toContainText("while (true)");
   await page.getByRole("button", { name: "Notifications, 1 unread" }).click();
   await expect(page.getByRole("link", { name: new RegExp(`Your instructor graded ${title}: 90/100`) })).toBeVisible();
 
