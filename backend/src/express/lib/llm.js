@@ -1,3 +1,5 @@
+const { providers, providerStatus, providerError, withFallback } = require('./llm-routing');
+const { responsesBody, responsesMessage } = require('./llm-responses');
 // Minimal client for any OpenAI-compatible API (OpenAI, Groq, OpenRouter, Ollama, Gemini's OpenAI endpoint...).
 const API_KEY = () => process.env.LLM_API_KEY || process.env.OPENAI_API_KEY;
 const BASE_URL = () =>
@@ -7,14 +9,12 @@ const EMBEDDING_KEY = () => process.env.EMBEDDING_API_KEY || API_KEY();
 const EMBEDDING_URL = () => (process.env.EMBEDDING_BASE_URL || BASE_URL()).replace(/\/$/, '');
 
 function isLlmEnabled() {
-  return Boolean(API_KEY());
+  return providers().length > 0;
 }
 
 function isEmbeddingEnabled() {
   return Boolean(EMBEDDING_KEY()) && process.env.EMBEDDING_MODEL !== 'none';
 }
-
-const MODEL = () => process.env.LLM_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
 async function request(path, body, signal, { url = BASE_URL(), key = API_KEY(), timeoutMs = Number(process.env.LLM_TIMEOUT_MS || 60000) } = {}) {
   const timeout = AbortSignal.timeout(timeoutMs);
@@ -30,17 +30,21 @@ async function request(path, body, signal, { url = BASE_URL(), key = API_KEY(), 
 
   if (!response.ok) {
     const text = await response.text().catch(() => '');
-    throw new Error(`LLM_HTTP_${response.status}: ${text.slice(0, 300)}`);
+    throw providerError(response.status, text);
   }
   return response;
 }
 
 const post = async (path, body, signal, target) => (await request(path, body, signal, target)).json();
 
-const chatBody = ({ messages, tools, temperature }) => ({
-  model: MODEL(),
+// DeepSeek rejects tool calls made by another provider unless they carry reasoning_content.
+const historyFor = (url, messages) =>
+  url.includes('api.deepseek.com') ? messages.map((m) => (m.tool_calls ? { reasoning_content: '', ...m } : m)) : messages;
+
+const chatBody = ({ url, model, messages, tools, temperature }) => ({
+  model,
   temperature,
-  messages,
+  messages: historyFor(url, messages),
   ...(tools?.length ? { tools, tool_choice: 'auto' } : {}),
 });
 
@@ -48,9 +52,22 @@ const chatBody = ({ messages, tools, temperature }) => ({
 const estimateTokens = (...parts) => Math.ceil(JSON.stringify(parts).length / 3);
 
 /** Returns the assistant message ({ content, tool_calls }); onUsage gets the tokens spent. */
-async function chatCompletion({ messages, tools, temperature = 0.3, signal, timeoutMs, onUsage = () => {} }) {
-  const data = await post('/chat/completions', chatBody({ messages, tools, temperature }), signal, { timeoutMs });
-  const message = data.choices?.[0]?.message || { content: '' };
+function chatCompletion(args) {
+  return withFallback(provider => complete(provider, args), args.signal);
+}
+
+async function complete(provider, { messages, tools, temperature = 0.3, signal, timeoutMs, onUsage = () => {} }) {
+  const responses = provider.id === 'kimi';
+  const args = { url: provider.url, model: provider.model, messages, tools, temperature };
+  const data = await post(responses ? '/responses' : '/chat/completions',
+    responses ? responsesBody(args) : chatBody(args), signal, { ...provider, timeoutMs }).catch((error) => {
+    // A stopped request never reports usage but may still be billed, so charge the prompt.
+    if (signal?.aborted) onUsage(estimateTokens(messages, tools));
+    throw error;
+  });
+  if (data.error) throw providerError(502, JSON.stringify(data.error));
+  const message = responses ? responsesMessage(data) : data.choices?.[0]?.message;
+  if (!message?.content && !message?.tool_calls?.length) throw providerError(502, '');
   onUsage(data.usage?.total_tokens || estimateTokens(messages, tools, message));
   return message;
 }
@@ -102,19 +119,42 @@ function parseSseLines(buffer) {
  * Streaming chat completion with the same return shape as chatCompletion. If the provider cannot
  * stream and nothing was emitted yet, falls back to one non-streamed call emitted as a single delta.
  */
-async function chatCompletionStream({ messages, tools, temperature = 0.3, signal, onDelta, onUsage = () => {} }) {
+function chatCompletionStream(args) {
   let emitted = false;
+  const onDelta = text => {
+    emitted = true;
+    args.onDelta(text);
+  };
+  return withFallback(async provider => {
+    if (provider.id !== 'kimi') {
+      try {
+        return await stream(provider, { ...args, onDelta });
+      } catch (error) {
+        if (emitted || args.signal?.aborted || error.state || error.cause?.code || error.name === 'TimeoutError') throw error;
+        // Some gateways reject stream_options or only support JSON.
+      }
+    }
+    const reply = await complete(provider, args);
+    if (reply.content) onDelta(reply.content);
+    return reply;
+  }, args.signal, () => emitted);
+}
+
+async function stream(provider, { messages, tools, temperature = 0.3, signal, timeoutMs, onDelta, onUsage = () => {} }) {
   let accepted = false;
   let tokens = 0;
-  const acc = createStreamAccumulator((text) => {
-    emitted = true;
-    onDelta(text);
-  });
+  const acc = createStreamAccumulator(onDelta);
+  function result() {
+    const message = acc.result();
+    if (!message.content && !message.tool_calls) throw new Error('LLM_EMPTY_STREAM');
+    return message;
+  }
   try {
     const response = await request(
       '/chat/completions',
-      { ...chatBody({ messages, tools, temperature }), stream: true, stream_options: { include_usage: true } },
+      { ...chatBody({ url: provider.url, model: provider.model, messages, tools, temperature }), stream: true, stream_options: { include_usage: true } },
       signal,
+      { ...provider, timeoutMs },
     );
     accepted = true;
     const decoder = new TextDecoder();
@@ -123,22 +163,17 @@ async function chatCompletionStream({ messages, tools, temperature = 0.3, signal
       const { data, rest } = parseSseLines(buffer + decoder.decode(bytes, { stream: true }));
       buffer = rest;
       for (const payload of data) {
-        if (payload === '[DONE]') return acc.result();
+        if (payload === '[DONE]') return result();
         const chunk = JSON.parse(payload);
+        if (chunk.error) throw providerError(chunk.error.status || 502, JSON.stringify(chunk.error));
         tokens = chunk.usage?.total_tokens || tokens;
         acc.push(chunk);
       }
     }
-    return acc.result();
-  } catch (error) {
-    if (emitted || signal?.aborted) throw error;
-    console.warn('LLM streaming failed, retrying without stream:', error.message);
-    const reply = await chatCompletion({ messages, tools, temperature, signal, onUsage });
-    if (reply.content) onDelta(reply.content);
-    return reply;
+    return result();
   } finally {
     // A stopped answer never reports usage but is still billed, so estimate it.
-    if (accepted) onUsage(tokens || estimateTokens(messages, tools, acc.message));
+    if (accepted && (tokens || acc.message.content || acc.message.tool_calls.length || signal?.aborted)) onUsage(tokens || estimateTokens(messages, tools, acc.message));
   }
 }
 
@@ -174,5 +209,6 @@ module.exports = {
   parseSseLines,
   embed,
   isLlmEnabled,
+  providerStatus,
   isEmbeddingEnabled,
 };

@@ -1,3 +1,4 @@
+process.env.LLM_ORDER = 'primary';
 // Daily token quota against a real database, with the LLM's HTTP call replaced.
 process.env.LLM_API_KEY = 'test';
 process.env.LLM_BASE_URL = 'https://llm.test';

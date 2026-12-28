@@ -1,3 +1,4 @@
+process.env.LLM_ORDER = 'primary';
 // Practice, interviews, assignments, course from a document, email verification and AI ceilings,
 // against a real database with the LLM's HTTP call and the mailbox replaced.
 process.env.LLM_API_KEY = 'test';
